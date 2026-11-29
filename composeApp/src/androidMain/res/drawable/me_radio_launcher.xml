@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <path android:fillColor="#0F1E36" android:pathData="M0,0h512v512h-512z" />
+    <path
+        android:fillColor="#10243A"
+        android:strokeColor="#C5A059"
+        android:strokeWidth="12"
+        android:pathData="M256,34A222,222 0,1 1,255.9 34Z" />
+
+    <!-- Headphone arch -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D9E1EA"
+        android:strokeWidth="30"
+        android:strokeLineCap="round"
+        android:pathData="M126,278C126,167 180,104 256,104C332,104 386,167 386,278" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#C5A059"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:pathData="M126,278C126,167 180,104 256,104C332,104 386,167 386,278" />
+
+    <!-- Ear cups -->
+    <path android:fillColor="#0B1424" android:strokeColor="#C5A059" android:strokeWidth="12"
+        android:pathData="M102,242Q102,220 124,220H153Q175,220 175,242V330Q175,352 153,352H124Q102,352 102,330Z" />
+    <path android:fillColor="#0B1424" android:strokeColor="#C5A059" android:strokeWidth="12"
+        android:pathData="M337,242Q337,220 359,220H388Q410,220 410,242V330Q410,352 388,352H359Q337,352 337,330Z" />
+
+    <!-- Microphone -->
+    <path android:fillColor="#DCE5EF" android:strokeColor="#C5A059" android:strokeWidth="10"
+        android:pathData="M207,173Q207,145 235,145H277Q305,145 305,173V302Q305,350 256,350Q207,350 207,302Z" />
+    <path android:fillColor="#0F1E36" android:pathData="M222,188h68v10h-68zM222,216h68v10h-68zM222,244h68v10h-68zM222,272h68v10h-68zM222,300h68v10h-68z" />
+    <path android:fillColor="#C5A059" android:pathData="M250,350h12v56h-12zM218,405h76v13h-76z" />
+
+    <!-- Equalizer -->
+    <path android:fillColor="#C5A059" android:pathData="M118,390h18v38h-18zM148,372h18v56h-18zM346,382h18v46h-18zM376,360h18v68h-18z" />
+</vector>
