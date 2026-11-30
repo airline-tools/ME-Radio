@@ -11,6 +11,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -59,10 +60,19 @@ class NewsMatchesRepository(
             ).awaitAll()
         }
 
-        val cairo = feeds[0].distinctNews().take(10)
         val allEgyptian = feeds.drop(1).flatten()
-        val local = allEgyptian.filter { it.category == LOCAL_CATEGORY }.distinctNews()
-        val sports = allEgyptian.filter { it.category == SPORTS_CATEGORY }.distinctNews()
+        val local = allEgyptian
+            .filter { it.category == LOCAL_CATEGORY }
+            .distinctNews()
+            .sortedByDescending { publishedOrder(it.publishedAt) ?: Long.MIN_VALUE }
+        val sports = allEgyptian
+            .filter { it.category == SPORTS_CATEGORY }
+            .distinctNews()
+            .sortedByDescending { publishedOrder(it.publishedAt) ?: Long.MIN_VALUE }
+        val cairo = feeds[0]
+            .distinctNews()
+            .sortedByDescending { publishedOrder(it.publishedAt) ?: Long.MIN_VALUE }
+            .take(10)
 
         // Aim for 10 local + 10 sports. If one category is short,
         // let the other category fill the remaining places up to 20.
@@ -74,14 +84,13 @@ class NewsMatchesRepository(
             localTarget = minOf(20 - sportsTarget, local.size)
         }
 
-        // The bulletin starts with the oldest Egyptian stories and ends
-        // with the newest regional story from Cairo News.
+        // Select the newest available stories first, then read each section
+        // from oldest to newest. Unknown publication dates go last.
         val egyptian = (local.take(localTarget) + sports.take(sportsTarget))
-            .sortedBy { publishedOrder(it.publishedAt) }
+            .sortedBy { publishedOrder(it.publishedAt) ?: Long.MAX_VALUE }
         val regional = cairo
             .map { it.copy(category = REGIONAL_CATEGORY) }
-            .take(10)
-            .sortedBy { publishedOrder(it.publishedAt) }
+            .sortedBy { publishedOrder(it.publishedAt) ?: Long.MAX_VALUE }
 
         val bulletin = egyptian + regional
 
@@ -91,9 +100,9 @@ class NewsMatchesRepository(
         bulletin
     }
 
-    private fun publishedOrder(value: String): Long {
+    private fun publishedOrder(value: String): Long? {
         val text = value.trim()
-        if (text.isBlank()) return Long.MIN_VALUE
+        if (text.isBlank()) return null
 
         // Cairo News publishes ISO timestamps; the newspapers commonly use
         // RFC-822 dates such as "Mon, 30 Nov 2026 12:30:00 GMT".
@@ -106,13 +115,13 @@ class NewsMatchesRepository(
         val match = Regex(
             """(?:[A-Za-z]{3},?\s*)?(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?""",
             RegexOption.IGNORE_CASE
-        ).find(text) ?: return Long.MIN_VALUE
+        ).find(text) ?: return null
         val months = mapOf(
             "jan" to 1, "feb" to 2, "mar" to 3, "apr" to 4,
             "may" to 5, "jun" to 6, "jul" to 7, "aug" to 8,
             "sep" to 9, "oct" to 10, "nov" to 11, "dec" to 12
         )
-        val month = months[match.groupValues[2].lowercase()] ?: return Long.MIN_VALUE
+        val month = months[match.groupValues[2].lowercase()] ?: return null
         return try {
             kotlinx.datetime.LocalDateTime(
                 match.groupValues[3].toInt(),
@@ -123,7 +132,7 @@ class NewsMatchesRepository(
                 match.groupValues[6].ifBlank { "0" }.toInt()
             ).toInstant(kotlinx.datetime.TimeZone.UTC).toEpochMilliseconds()
         } catch (_: Throwable) {
-            Long.MIN_VALUE
+            null
         }
     }
 
