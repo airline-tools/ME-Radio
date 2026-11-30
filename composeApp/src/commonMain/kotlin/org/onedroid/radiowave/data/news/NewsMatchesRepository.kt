@@ -284,7 +284,7 @@ class NewsMatchesRepository(
                 ).find(afterAnchor)?.groupValues?.get(1).orEmpty()
                 val summary = cleanHtml(paragraph).take(500)
                 val publishedAt = Regex(
-                    """<(?:time|meta)\\b[^>]*(?:datetime|content)=["']([^"']+)["']""",
+                    """<(?:time|meta)\b[^>]*(?:datetime|content)=["']([^"']+)["']""",
                     RegexOption.IGNORE_CASE
                 ).find(afterAnchor)?.groupValues?.get(1).orEmpty()
                 RadioNewsItem(
