@@ -49,59 +49,18 @@ class NewsMatchesRepository(
     private val client: HttpClient
 ) {
     suspend fun getNews(): List<RadioNewsItem> = withTimeout(30_000L) {
-        val feeds = coroutineScope {
-            listOf(
-                async { safeNews { fetchCairoNews() } },
-                async { safeNews { fetchAhramNews() } },
-                async { safeNews { fetchAkhbarElYomLocal() } },
-                async { safeNews { fetchAkhbarElYomSports() } },
-                async { safeNews { fetchGomhuriaNews() } },
-                async { safeNews { fetchGomhuriaSports() } }
-            ).awaitAll()
-        }
-
-        val allEgyptian = feeds.drop(1).flatten()
-        val local = allEgyptian
-            .filter { it.category == LOCAL_CATEGORY }
+        // Restore the original bulletin source: AlQahera News only.
+        val cairo = safeNews { fetchCairoNews() }
             .distinctNews()
             .sortedByDescending { publishedOrder(it.publishedAt) ?: Long.MIN_VALUE }
-        val sports = allEgyptian
-            .filter { it.category == SPORTS_CATEGORY }
-            .distinctNews()
-            .sortedByDescending { publishedOrder(it.publishedAt) ?: Long.MIN_VALUE }
-        val cairo = feeds[0]
-            .distinctNews()
-            .sortedByDescending { publishedOrder(it.publishedAt) ?: Long.MIN_VALUE }
-            .take(10)
-
-        // Aim for 10 local + 10 sports. If one category is short,
-        // let the other category fill the remaining places up to 20.
-        var localTarget = minOf(10, local.size)
-        var sportsTarget = minOf(10, sports.size)
-        if (local.size < 10) {
-            sportsTarget = minOf(20 - localTarget, sports.size)
-        } else if (sports.size < 10) {
-            localTarget = minOf(20 - sportsTarget, local.size)
-        }
-
-        // Keep the bulletin sections in a fixed editorial order:
-        // local first, then sports, then regional/international.
-        // Each section selects its newest available stories, then reads
-        // them from oldest to newest. Unknown dates are placed last.
-        val localSection = local.take(localTarget)
+            .take(30)
             .sortedBy { publishedOrder(it.publishedAt) ?: Long.MAX_VALUE }
-        val sportsSection = sports.take(sportsTarget)
-            .sortedBy { publishedOrder(it.publishedAt) ?: Long.MAX_VALUE }
-        val regional = cairo
             .map { it.copy(category = REGIONAL_CATEGORY) }
-            .sortedBy { publishedOrder(it.publishedAt) ?: Long.MAX_VALUE }
 
-        val bulletin = localSection + sportsSection + regional
-
-        if (bulletin.isEmpty()) {
-            throw IllegalStateException("تعذر تحميل الأخبار من المصادر المتاحة")
+        if (cairo.isEmpty()) {
+            throw IllegalStateException("تعذر تحميل الأخبار من القاهرة الإخبارية")
         }
-        bulletin
+        cairo
     }
 
     private fun publishedOrder(value: String): Long? {
@@ -584,55 +543,17 @@ class NewsMatchesRepository(
         return labels.entries.firstOrNull { lower.contains(it.key) }?.value ?: "يلاكورة"
     }
 
-    private fun cleanHtml(value: String): String = decodeHtmlEntities(
-        value
-            .replace(Regex("""(?is)<script.*?</script>"""), " ")
-            .replace(Regex("""(?is)<style.*?</style>"""), " ")
-            .replace(Regex("""<[^>]+>"""), " ")
-            .replace(Regex("[ ]+"), " ")
-            .trim()
-    )
-
-    // Decode named and numeric HTML entities, including double-encoded feed text.
-    private fun decodeHtmlEntities(input: String): String {
-        var decoded = input
-        val entityRegex = Regex(
-            """&(#(?:x[0-9a-fA-F]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp|ndash|mdash|hellip);""",
-            RegexOption.IGNORE_CASE
-        )
-        repeat(2) {
-            decoded = entityRegex.replace(decoded) { match ->
-                val entity = match.groupValues[1]
-                when {
-                    entity.equals("amp", true) -> "&"
-                    entity.equals("lt", true) -> "<"
-                    entity.equals("gt", true) -> ">"
-                    entity.equals("quot", true) -> "\\\""
-                    entity.equals("apos", true) -> "'"
-                    entity.equals("nbsp", true) -> " "
-                    entity.equals("ndash", true) -> "–"
-                    entity.equals("mdash", true) -> "—"
-                    entity.equals("hellip", true) -> "…"
-                    entity.startsWith("#x", true) -> entity.substring(2).toIntOrNull(16)?.let(::unicodeCodePoint) ?: match.value
-                    entity.startsWith("#") -> entity.substring(1).toIntOrNull()?.let(::unicodeCodePoint) ?: match.value
-                    else -> match.value
-                }
-            }
-        }
-        return decoded
-    }
-
-    private fun unicodeCodePoint(codePoint: Int): String {
-        if (codePoint !in 0..0x10FFFF || codePoint in 0xD800..0xDFFF) return ""
-        return if (codePoint <= 0xFFFF) {
-            codePoint.toChar().toString()
-        } else {
-            val value = codePoint - 0x10000
-            val high = ((value shr 10) + 0xD800).toChar()
-            val low = ((value and 0x3FF) + 0xDC00).toChar()
-            "$high$low"
-        }
-    }
+    private fun cleanHtml(value: String): String = value
+        .replace(Regex("""(?is)<script.*?</script>"""), " ")
+        .replace(Regex("""(?is)<style.*?</style>"""), " ")
+        .replace(Regex("""<[^>]+>"""), " ")
+        .replace("&nbsp;", " ", ignoreCase = true)
+        .replace("&#160;", " ")
+        .replace("&amp;", "&")
+        .replace("&quot;", "\\\"")
+        .replace("&#39;", "'")
+        .replace(Regex("[ ]+"), " ")
+        .trim()
 
     private fun JsonObject.string(key: String): String =
         (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
