@@ -104,7 +104,7 @@ class NewsMatchesRepository(
         }
 
         val match = Regex(
-            """(?:[A-Za-z]{3},?\\s*)?(\\d{1,2})\\s+([A-Za-z]{3})\\s+(\\d{4})\\s+(\\d{2}):(\\d{2})(?::(\\d{2}))?""",
+            """(?:[A-Za-z]{3},?\s*)?(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?""",
             RegexOption.IGNORE_CASE
         ).find(text) ?: return Long.MIN_VALUE
         val months = mapOf(
