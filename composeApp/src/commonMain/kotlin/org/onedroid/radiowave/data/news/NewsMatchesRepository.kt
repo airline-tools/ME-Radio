@@ -584,17 +584,55 @@ class NewsMatchesRepository(
         return labels.entries.firstOrNull { lower.contains(it.key) }?.value ?: "يلاكورة"
     }
 
-    private fun cleanHtml(value: String): String = value
-        .replace(Regex("""(?is)<script.*?</script>"""), " ")
-        .replace(Regex("""(?is)<style.*?</style>"""), " ")
-        .replace(Regex("""<[^>]+>"""), " ")
-        .replace("&nbsp;", " ", ignoreCase = true)
-        .replace("&#160;", " ")
-        .replace("&amp;", "&")
-        .replace("&quot;", "\\\"")
-        .replace("&#39;", "'")
-        .replace(Regex("[ ]+"), " ")
-        .trim()
+    private fun cleanHtml(value: String): String = decodeHtmlEntities(
+        value
+            .replace(Regex("""(?is)<script.*?</script>"""), " ")
+            .replace(Regex("""(?is)<style.*?</style>"""), " ")
+            .replace(Regex("""<[^>]+>"""), " ")
+            .replace(Regex("[ ]+"), " ")
+            .trim()
+    )
+
+    // Decode named and numeric HTML entities, including double-encoded feed text.
+    private fun decodeHtmlEntities(input: String): String {
+        var decoded = input
+        val entityRegex = Regex(
+            """&(#(?:x[0-9a-fA-F]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp|ndash|mdash|hellip);""",
+            RegexOption.IGNORE_CASE
+        )
+        repeat(2) {
+            decoded = entityRegex.replace(decoded) { match ->
+                val entity = match.groupValues[1]
+                when {
+                    entity.equals("amp", true) -> "&"
+                    entity.equals("lt", true) -> "<"
+                    entity.equals("gt", true) -> ">"
+                    entity.equals("quot", true) -> "\\\""
+                    entity.equals("apos", true) -> "'"
+                    entity.equals("nbsp", true) -> " "
+                    entity.equals("ndash", true) -> "–"
+                    entity.equals("mdash", true) -> "—"
+                    entity.equals("hellip", true) -> "…"
+                    entity.startsWith("#x", true) -> entity.substring(2).toIntOrNull(16)?.let(::unicodeCodePoint) ?: match.value
+                    entity.startsWith("#") -> entity.substring(1).toIntOrNull()?.let(::unicodeCodePoint) ?: match.value
+                    else -> match.value
+                }
+            }
+        }
+        return decoded
+    }
+
+    private fun unicodeCodePoint(codePoint: Int): String {
+        if (codePoint !in 0..0x10FFFF || codePoint in 0xD800..0xDFFF) return ""
+        return if (codePoint <= 0xFFFF) {
+            codePoint.toChar().toString()
+        } else {
+            val value = codePoint - 0x10000
+            val high = ((value shr 10) + 0xD800).toChar()
+            val low = ((value and 0x3FF) + 0xDC00).toChar()
+            "$high$low"
+        }
+    }
 
     private fun JsonObject.string(key: String): String =
         (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
