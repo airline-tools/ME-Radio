@@ -54,7 +54,6 @@ class NewsMatchesRepository(
             .distinctNews()
             .sortedByDescending { publishedOrder(it.publishedAt) ?: Long.MIN_VALUE }
             .take(30)
-            .sortedBy { publishedOrder(it.publishedAt) ?: Long.MAX_VALUE }
             .map { it.copy(category = REGIONAL_CATEGORY) }
 
         if (cairo.isEmpty()) {
