@@ -49,7 +49,6 @@ class NewsMatchesViewModel(
     private var radioWasPlaying = false
     private var themeBytes: ByteArray? = null
     private var separatorBytes: ByteArray? = null
-    private var lastSpokenCategory: String? = null
 
     fun refreshNews() {
         if (isLoadingNews) return
@@ -103,7 +102,6 @@ class NewsMatchesViewModel(
             radioWasPlaying = playerRepository.pauseForAnnouncement()
             // The list is newest-first, so begin reading from its oldest (last) item.
             selectedNewsIndex = news.lastIndex
-            lastSpokenCategory = null
         }
         speechController.stop()
         audioController.stop()
@@ -162,7 +160,6 @@ class NewsMatchesViewModel(
         isSpeechPaused = false
         playerRepository.resumeAfterAnnouncement(radioWasPlaying)
         radioWasPlaying = false
-        lastSpokenCategory = null
     }
 
     fun nextNews() {
@@ -192,7 +189,7 @@ class NewsMatchesViewModel(
         val weekday = listOf("الِاثْنَيْنِ", "الثُّلَاثَاءِ", "الْأَرْبِعَاءِ", "الْخَمِيسِ", "الْجُمُعَةِ", "السَّبْتِ", "الْأَحَدِ")[date.dayOfWeek.ordinal]
         val gregorianMonths = listOf("يَنَايِرَ", "فِبْرَايِرَ", "مَارِسَ", "أَبْرِيلَ", "مَايُو", "يُونْيُو", "يُولْيُو", "أَغُسْطُسَ", "سِبْتَمْبَرَ", "أُكْتُوبَرَ", "نُوفَمْبَرَ", "دِيسَمْبَرَ")
         val hijri = toTabularHijri(date.toEpochDays() + 2_440_588)
-        val intro = "إِلَيْكُمْ آخِرُ أَخْبَارِ الْيَوْمِ… $weekday، الْمُوَافِقِ ${date.dayOfMonth} مِنْ شَهْرِ ${gregorianMonths[date.monthNumber - 1]} لِعَامِ ${date.year} مِيلَادِيًّا، وَالْمُوَافِقِ ${hijri.third} مِنْ شَهْرِ ${hijri.second} لِعَامِ ${hijri.first} هِجْرِيًّا. … نَبْدَأُ الْآنَ نَشْرَتَنَا الْإِخْبَارِيَّةَ."
+        val intro = "إِلَيْكُمْ أَبْرَزَ أَخْبَارِ الْيَوْمِ… نَقْرَأُهَا لَكُمْ يَوْمَ $weekday، الْمُوَافِقِ ${date.dayOfMonth} مِنْ شَهْرِ ${gregorianMonths[date.monthNumber - 1]} لِعَامِ ${date.year} مِيلَادِيًّا، وَالْمُوَافِقِ ${hijri.third} مِنْ شَهْرِ ${hijri.second} لِعَامِ ${hijri.first} هِجْرِيًّا. … نَبْدَأُ الْآنَ نَشْرَتَنَا الْإِخْبَارِيَّةَ."
         speechController.speak(intro) {
             viewModelScope.launch { if (isReading && !isSpeechPaused) speakSelected() }
         }
@@ -213,39 +210,7 @@ class NewsMatchesViewModel(
 
     private fun speakSelected() {
         if (!isReading || isSpeechPaused || news.isEmpty()) return
-        phase = BulletinPhase.STORY
-        val item = news[selectedNewsIndex]
-        val category = item.category
-        val previousCategory = lastSpokenCategory
-        val transition = if (category.isNotBlank() && category != previousCategory) {
-            lastSpokenCategory = category
-            when (category) {
-                "محلي" -> if (previousCategory == null) {
-                    "نبدأ الآن بأبرز الأخبار المحلية…"
-                } else {
-                    "وننتقل الآن إلى الأخبار المحلية…"
-                }
-                "رياضي" -> if (previousCategory == null) {
-                    "نبدأ الآن بأبرز الأخبار الرياضية…"
-                } else {
-                    "وننتقل الآن إلى الأخبار الرياضية…"
-                }
-                "إقليمي وعالمي" -> "وننتقل الآن إلى أبرز الأخبار الإقليمية والعالمية…"
-                else -> ""
-            }
-        } else {
-            ""
-        }
-
-        if (transition.isNotBlank()) {
-            speechController.speak(transition) {
-                viewModelScope.launch {
-                    if (isReading && !isSpeechPaused) speakNewsItem(item)
-                }
-            }
-        } else {
-            speakNewsItem(item)
-        }
+        speakNewsItem(news[selectedNewsIndex])
     }
 
     private fun speakNewsItem(item: RadioNewsItem) {
