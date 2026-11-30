@@ -166,7 +166,7 @@ class NewsMatchesViewModel(
 
     fun nextNews() {
         if (news.isEmpty()) return
-        selectedNewsIndex = (selectedNewsIndex - 1 + news.size) % news.size
+        selectedNewsIndex = (selectedNewsIndex + 1) % news.size
         if (isReading && !isSpeechPaused) {
             speechController.stop()
             audioController.stop()
@@ -176,7 +176,7 @@ class NewsMatchesViewModel(
 
     fun previousNews() {
         if (news.isEmpty()) return
-        selectedNewsIndex = (selectedNewsIndex + 1) % news.size
+        selectedNewsIndex = (selectedNewsIndex - 1 + news.size) % news.size
         if (isReading && !isSpeechPaused) {
             speechController.stop()
             audioController.stop()
