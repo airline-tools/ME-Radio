@@ -283,11 +283,16 @@ class NewsMatchesRepository(
                     setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
                 ).find(afterAnchor)?.groupValues?.get(1).orEmpty()
                 val summary = cleanHtml(paragraph).take(500)
+                val publishedAt = Regex(
+                    """<(?:time|meta)\\b[^>]*(?:datetime|content)=["']([^"']+)["']""",
+                    RegexOption.IGNORE_CASE
+                ).find(afterAnchor)?.groupValues?.get(1).orEmpty()
                 RadioNewsItem(
                     id = articleUrl,
                     title = title,
                     source = source,
                     url = articleUrl,
+                    publishedAt = publishedAt,
                     summary = summary,
                     category = category
                 )
