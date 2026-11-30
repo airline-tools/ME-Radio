@@ -199,7 +199,7 @@ private fun NewsFeed(viewModel: NewsMatchesViewModel, onOpen: (String) -> Unit) 
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Button(
-                                onClick = viewModel::previousNews,
+                                onClick = viewModel::nextNews,
                                 colors = ButtonDefaults.buttonColors(containerColor = NewsPanel, contentColor = NewsWhite)
                             ) { Text("السابق", fontSize = 11.sp) }
                             Button(
@@ -223,7 +223,7 @@ private fun NewsFeed(viewModel: NewsMatchesViewModel, onOpen: (String) -> Unit) 
                                 )
                             }
                             Button(
-                                onClick = viewModel::nextNews,
+                                onClick = viewModel::previousNews,
                                 colors = ButtonDefaults.buttonColors(containerColor = NewsPanel, contentColor = NewsWhite)
                             ) { Text("التالي", fontSize = 11.sp) }
                             if (viewModel.isReading) {
