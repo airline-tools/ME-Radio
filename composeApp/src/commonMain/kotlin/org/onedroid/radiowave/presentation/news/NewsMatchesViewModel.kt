@@ -49,6 +49,7 @@ class NewsMatchesViewModel(
     private var radioWasPlaying = false
     private var themeBytes: ByteArray? = null
     private var separatorBytes: ByteArray? = null
+    private var lastSpokenCategory: String? = null
 
     fun refreshNews() {
         if (isLoadingNews) return
@@ -57,7 +58,8 @@ class NewsMatchesViewModel(
             newsError = null
             try {
                 val latest = repository.getNews()
-                news = (news + latest).distinctBy { it.id }
+                news = latest.take(30)
+                selectedNewsIndex = selectedNewsIndex.coerceIn(0, (news.lastIndex).coerceAtLeast(0))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -99,7 +101,8 @@ class NewsMatchesViewModel(
         if (news.isEmpty()) return
         if (!isReading) {
             radioWasPlaying = playerRepository.pauseForAnnouncement()
-            selectedNewsIndex = news.lastIndex
+            selectedNewsIndex = 0
+            lastSpokenCategory = null
         }
         speechController.stop()
         audioController.stop()
@@ -158,6 +161,7 @@ class NewsMatchesViewModel(
         isSpeechPaused = false
         playerRepository.resumeAfterAnnouncement(radioWasPlaying)
         radioWasPlaying = false
+        lastSpokenCategory = null
     }
 
     fun nextNews() {
@@ -210,6 +214,42 @@ class NewsMatchesViewModel(
         if (!isReading || isSpeechPaused || news.isEmpty()) return
         phase = BulletinPhase.STORY
         val item = news[selectedNewsIndex]
+        val category = item.category
+        val previousCategory = lastSpokenCategory
+        val transition = if (category.isNotBlank() && category != previousCategory) {
+            lastSpokenCategory = category
+            when (category) {
+                "محلي" -> if (previousCategory == null) {
+                    "نبدأ الآن بأبرز الأخبار المحلية…"
+                } else {
+                    "وننتقل الآن إلى الأخبار المحلية…"
+                }
+                "رياضي" -> if (previousCategory == null) {
+                    "نبدأ الآن بأبرز الأخبار الرياضية…"
+                } else {
+                    "وننتقل الآن إلى الأخبار الرياضية…"
+                }
+                "إقليمي وعالمي" -> "وننتقل الآن إلى أبرز الأخبار الإقليمية والعالمية…"
+                else -> ""
+            }
+        } else {
+            ""
+        }
+
+        if (transition.isNotBlank()) {
+            speechController.speak(transition) {
+                viewModelScope.launch {
+                    if (isReading && !isSpeechPaused) speakNewsItem(item)
+                }
+            }
+        } else {
+            speakNewsItem(item)
+        }
+    }
+
+    private fun speakNewsItem(item: RadioNewsItem) {
+        if (!isReading || isSpeechPaused) return
+        phase = BulletinPhase.STORY
         val spokenText = buildString {
             // Natural pauses help the speech engine distinguish the headline from its details.
             append(item.title.trim().trimEnd('.', '،', ':', ';'))
@@ -222,8 +262,8 @@ class NewsMatchesViewModel(
         speechController.speak(spokenText) {
             viewModelScope.launch {
                 if (!isReading || isSpeechPaused) return@launch
-                if (selectedNewsIndex > 0) {
-                    selectedNewsIndex -= 1
+                if (selectedNewsIndex < news.lastIndex) {
+                    selectedNewsIndex += 1
                     playStinger()
                 } else {
                     speakBulletinOutro()
