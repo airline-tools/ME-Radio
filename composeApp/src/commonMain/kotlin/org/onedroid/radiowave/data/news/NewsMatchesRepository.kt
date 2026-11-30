@@ -4,7 +4,11 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -21,7 +25,8 @@ data class RadioNewsItem(
     val url: String,
     val publishedAt: String = "",
     val summary: String = "",
-    val imageUrl: String = ""
+    val imageUrl: String = "",
+    val category: String = ""
 )
 
 data class RadioMatchItem(
@@ -42,8 +47,72 @@ data class RadioMatchItem(
 class NewsMatchesRepository(
     private val client: HttpClient
 ) {
-    suspend fun getNews(): List<RadioNewsItem> = withTimeout(20_000L) {
-        val body = client.get(NEWS_URL) {
+    suspend fun getNews(): List<RadioNewsItem> = withTimeout(30_000L) {
+        val feeds = coroutineScope {
+            listOf(
+                async { safeNews { fetchCairoNews() } },
+                async { safeNews { fetchAhramNews() } },
+                async { safeNews { fetchAkhbarElYomLocal() } },
+                async { safeNews { fetchAkhbarElYomSports() } },
+                async { safeNews { fetchGomhuriaNews() } },
+                async { safeNews { fetchGomhuriaSports() } }
+            ).awaitAll()
+        }
+
+        val cairo = feeds[0].distinctNews().take(10)
+        val allEgyptian = feeds.drop(1).flatten()
+        val local = allEgyptian.filter { it.category == LOCAL_CATEGORY }.distinctNews()
+        val sports = allEgyptian.filter { it.category == SPORTS_CATEGORY }.distinctNews()
+
+        val selectedLocal = local.take(10).toMutableList()
+        val selectedSports = sports.take(10).toMutableList()
+        var remaining = 20 - selectedLocal.size - selectedSports.size
+
+        if (remaining > 0) {
+            val extraSports = sports.drop(selectedSports.size)
+            val extraLocal = local.drop(selectedLocal.size)
+            if (selectedLocal.size < 10) {
+                val added = extraSports.take(remaining)
+                selectedSports.addAll(added)
+                remaining -= added.size
+            }
+            if (remaining > 0 && selectedSports.size < 10) {
+                val added = extraLocal.take(remaining)
+                selectedLocal.addAll(added)
+                remaining -= added.size
+            }
+            if (remaining > 0) {
+                val addedLocal = extraLocal.drop((selectedLocal.size - 10).coerceAtLeast(0)).take(remaining)
+                selectedLocal.addAll(addedLocal)
+                remaining -= addedLocal.size
+            }
+            if (remaining > 0) {
+                val addedSports = extraSports.drop((selectedSports.size - 10).coerceAtLeast(0)).take(remaining)
+                selectedSports.addAll(addedSports)
+            }
+        }
+
+        val bulletin = (selectedLocal + selectedSports).take(20) +
+            cairo.map { it.copy(category = REGIONAL_CATEGORY) }.take(10)
+
+        if (bulletin.isEmpty()) {
+            throw IllegalStateException("تعذر تحميل الأخبار من المصادر المتاحة")
+        }
+        bulletin
+    }
+
+    private suspend fun safeNews(
+        request: suspend () -> List<RadioNewsItem>
+    ): List<RadioNewsItem> = try {
+        request()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Throwable) {
+        emptyList()
+    }
+
+    private suspend fun fetchCairoNews(): List<RadioNewsItem> = withTimeout(12_000L) {
+        val body = client.get(CAIRO_NEWS_URL) {
             headers {
                 append("User-Agent", BROWSER_USER_AGENT)
                 append("Accept", "application/json")
@@ -54,37 +123,187 @@ class NewsMatchesRepository(
 
         withContext(Dispatchers.Default) {
             val root = Json.parseToJsonElement(body).jsonObject
-            val posts = root["posts"] as? JsonArray
-            if (posts == null) {
-                emptyList()
-            } else {
-                posts.mapNotNull { element ->
-                    val item = element as? JsonObject ?: return@mapNotNull null
-                    val title = item.string("title").trim()
-                    if (title.isBlank()) return@mapNotNull null
-                    val related = item["relatedPost"] as? JsonObject
-                    val relatedId = related?.string("id").orEmpty()
-                    val slug = related?.string("slug").orEmpty()
-                    val articleUrl = if (relatedId.isNotBlank() && slug.isNotBlank()) {
-                        "https://alqaheranews.net/news/$relatedId/$slug"
-                    } else {
-                        ""
-                    }
-                    RadioNewsItem(
-                        id = item.string("id").ifBlank { "$title-${item.string("createdAtUTC")}" },
-                        title = title,
-                        source = "عاجل - القاهرة الإخبارية",
-                        url = articleUrl,
-                        publishedAt = item.string("createdAtUTC").ifBlank { item.string("createdAt") },
-                        summary = item.firstString("summary", "excerpt", "description", "content")
-                            .ifBlank { related?.firstString("summary", "excerpt", "description", "content").orEmpty() },
-                        imageUrl = item.firstString("image", "imageUrl", "thumbnail", "cover")
-                            .ifBlank { related?.firstString("image", "imageUrl", "thumbnail", "cover").orEmpty() }
-                    )
-                }.take(30)
+            val posts = root["posts"] as? JsonArray ?: return@withContext emptyList()
+            posts.mapNotNull { element ->
+                val item = element as? JsonObject ?: return@mapNotNull null
+                val title = item.string("title").trim()
+                if (title.isBlank()) return@mapNotNull null
+                val related = item["relatedPost"] as? JsonObject
+                val relatedId = related?.string("id").orEmpty()
+                val slug = related?.string("slug").orEmpty()
+                val articleUrl = if (relatedId.isNotBlank() && slug.isNotBlank()) {
+                    "https://alqaheranews.net/news/$relatedId/$slug"
+                } else {
+                    ""
+                }
+                RadioNewsItem(
+                    id = item.string("id").ifBlank { title + item.string("createdAtUTC") },
+                    title = title,
+                    source = "القاهرة الإخبارية",
+                    url = articleUrl,
+                    publishedAt = item.string("createdAtUTC").ifBlank { item.string("createdAt") },
+                    summary = item.firstString("summary", "excerpt", "description", "content")
+                        .ifBlank { related?.firstString("summary", "excerpt", "description", "content").orEmpty() },
+                    imageUrl = item.firstString("image", "imageUrl", "thumbnail", "cover")
+                        .ifBlank { related?.firstString("image", "imageUrl", "thumbnail", "cover").orEmpty() },
+                    category = REGIONAL_CATEGORY
+                )
             }
         }
     }
+
+    private suspend fun fetchAhramNews(): List<RadioNewsItem> =
+        fetchRss(AHRAM_RSS_URL, "الأهرام")
+
+    private suspend fun fetchAkhbarElYomLocal(): List<RadioNewsItem> =
+        fetchHtmlCategory(AKHBAR_EL_YOM_LOCAL_URL, "أخبار اليوم", LOCAL_CATEGORY)
+
+    private suspend fun fetchAkhbarElYomSports(): List<RadioNewsItem> =
+        fetchHtmlCategory(AKHBAR_EL_YOM_SPORTS_URL, "أخبار اليوم", SPORTS_CATEGORY)
+
+    private suspend fun fetchGomhuriaNews(): List<RadioNewsItem> =
+        fetchRss(GOMHURIA_RSS_URL, "أخبار الجمهورية")
+
+    private suspend fun fetchGomhuriaSports(): List<RadioNewsItem> =
+        fetchRss(GOMHURIA_SPORTS_RSS_URL, "أخبار الجمهورية", SPORTS_CATEGORY)
+
+    private suspend fun fetchRss(
+        url: String,
+        source: String,
+        forcedCategory: String? = null
+    ): List<RadioNewsItem> = withTimeout(12_000L) {
+        val body = client.get(url) {
+            headers {
+                append("User-Agent", BROWSER_USER_AGENT)
+                append("Accept", "application/rss+xml, application/xml, text/xml, */*")
+                append("Accept-Language", "ar-EG,ar;q=0.9,en;q=0.8")
+            }
+        }.bodyAsText()
+
+        withContext(Dispatchers.Default) {
+            val itemRegex = Regex(
+                """<item\b[^>]*>(.*?)</item>""",
+                setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+            )
+            itemRegex.findAll(body).mapNotNull { match ->
+                val block = match.groupValues[1]
+                val title = cleanHtml(rssTag(block, "title"))
+                if (title.isBlank()) return@mapNotNull null
+                val summary = cleanHtml(
+                    rssTag(block, "description").ifBlank { rssTag(block, "content:encoded") }
+                ).take(700)
+                val link = cleanHtml(rssTag(block, "link"))
+                    .ifBlank { cleanHtml(rssTag(block, "guid")) }
+                val published = cleanHtml(
+                    rssTag(block, "pubDate").ifBlank { rssTag(block, "dc:date") }
+                )
+                val category = forcedCategory ?: classifyNews(title, summary)
+                if (category.isBlank()) return@mapNotNull null
+                val image = Regex(
+                    """<(?:enclosure|media:content)\b[^>]*url=["']([^"']+)["']""",
+                    RegexOption.IGNORE_CASE
+                ).find(block)?.groupValues?.get(1).orEmpty()
+                RadioNewsItem(
+                    id = link.ifBlank { normalizeNewsTitle(title) },
+                    title = title,
+                    source = source,
+                    url = link,
+                    publishedAt = published,
+                    summary = summary,
+                    imageUrl = image,
+                    category = category
+                )
+            }.toList().take(50)
+        }
+    }
+
+    private suspend fun fetchHtmlCategory(
+        url: String,
+        source: String,
+        category: String
+    ): List<RadioNewsItem> = withTimeout(12_000L) {
+        val html = client.get(url) {
+            headers {
+                append("User-Agent", BROWSER_USER_AGENT)
+                append("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                append("Accept-Language", "ar-EG,ar;q=0.9,en;q=0.8")
+            }
+        }.bodyAsText()
+
+        withContext(Dispatchers.Default) {
+            val anchorRegex = Regex(
+                """<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""",
+                setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+            )
+            anchorRegex.findAll(html).mapNotNull { match ->
+                val href = match.groupValues[1].trim()
+                if (!href.contains("/news/newdetails/", ignoreCase = true)) {
+                    return@mapNotNull null
+                }
+                val title = cleanHtml(match.groupValues[2])
+                if (title.length !in 14..220) return@mapNotNull null
+                val articleUrl = when {
+                    href.startsWith("https://", true) || href.startsWith("http://", true) -> href
+                    href.startsWith("//") -> "https:$href"
+                    href.startsWith("/") -> "https://akhbarelyom.com$href"
+                    else -> "https://akhbarelyom.com/$href"
+                }
+                val afterAnchor = html.substring(
+                    match.range.last + 1,
+                    (match.range.last + 1 + 1200).coerceAtMost(html.length)
+                )
+                val paragraph = Regex(
+                    """<p\b[^>]*>(.*?)</p>""",
+                    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+                ).find(afterAnchor)?.groupValues?.get(1).orEmpty()
+                val summary = cleanHtml(paragraph).take(500)
+                RadioNewsItem(
+                    id = articleUrl,
+                    title = title,
+                    source = source,
+                    url = articleUrl,
+                    summary = summary,
+                    category = category
+                )
+            }.toList().distinctNews().take(40)
+        }
+    }
+
+    private fun rssTag(block: String, tag: String): String {
+        val escapedTag = Regex.escape(tag)
+        val match = Regex(
+            "<" + escapedTag + "(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</" + escapedTag + ">",
+            RegexOption.IGNORE_CASE
+        ).find(block) ?: return ""
+        return match.groupValues[1]
+            .replace("<![CDATA[", "")
+            .replace("]]>", "")
+            .trim()
+    }
+
+    private fun classifyNews(title: String, summary: String): String {
+        val text = title + " " + summary
+        val sportsPattern = Regex(
+            "الأهلي|الزمالك|بيراميدز|منتخب|الدوري|مباراة|مباريات|كرة القدم|كرة السلة|كرة اليد|كرة الطائرة|لاعب|لاعبة|مدرب|مدير فني|كأس|بطولة|فيفا|اتحاد الكرة|المونديال|الكونفدرالية|أبطال أفريقيا|أبطال أوروبا|رافينيا|محمد صلاح|تنس|سباحة|جمباز",
+            RegexOption.IGNORE_CASE
+        )
+        if (sportsPattern.containsMatchIn(text)) return SPORTS_CATEGORY
+
+        val localPattern = Regex(
+            "مصر|المصري|المصرية|القاهرة|الجيزة|الإسكندرية|محافظة|محافظ|وزارة|وزير|رئيس الوزراء|مجلس الوزراء|مجلس النواب|البرلمان|الحكومة|الداخلية|الصحة|التعليم|التموين|النقل|الأرصاد|البورصة المصرية|الجنيه المصري|الطرق|المياه|الكهرباء|المستشفيات|المواطنين",
+            RegexOption.IGNORE_CASE
+        )
+        return if (localPattern.containsMatchIn(text)) LOCAL_CATEGORY else ""
+    }
+
+    private fun normalizeNewsTitle(value: String): String = value
+        .lowercase()
+        .replace(Regex("""[\u064B-\u065F\u0670]"""), "")
+        .replace("ـ", "")
+        .replace(Regex("""[^\p{L}\p{N}]"""), "")
+
+    private fun List<RadioNewsItem>.distinctNews(): List<RadioNewsItem> =
+        distinctBy { normalizeNewsTitle(it.title) }
 
     suspend fun getMatches(): List<RadioMatchItem> = withTimeout(20_000L) {
         val html = client.get(MATCHES_URL) {
@@ -342,8 +561,21 @@ class NewsMatchesRepository(
         }.orEmpty()
 
     companion object {
-        private const val NEWS_URL =
+        private const val LOCAL_CATEGORY = "محلي"
+        private const val SPORTS_CATEGORY = "رياضي"
+        private const val REGIONAL_CATEGORY = "إقليمي وعالمي"
+        private const val CAIRO_NEWS_URL =
             "https://api.alqaheranews.net/api/urgent-posts/published?page=1&perPage=30"
+        private const val AHRAM_RSS_URL =
+            "https://www.ahram.org.eg/rss/OuterMore/1/0.aspx"
+        private const val AKHBAR_EL_YOM_LOCAL_URL =
+            "https://akhbarelyom.com/Tags/NewsTagList/11597/1/محلية"
+        private const val AKHBAR_EL_YOM_SPORTS_URL =
+            "https://akhbarelyom.com/news/newssection/274/1/"
+        private const val GOMHURIA_RSS_URL =
+            "https://akhbaralgomhuria.com/feed/"
+        private const val GOMHURIA_SPORTS_RSS_URL =
+            "https://akhbaralgomhuria.com/category/3/feed/"
         private const val MATCHES_URL = "https://www.yallakora.com/Match-Center/"
         private const val BROWSER_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/154.0 Safari/537.36"
