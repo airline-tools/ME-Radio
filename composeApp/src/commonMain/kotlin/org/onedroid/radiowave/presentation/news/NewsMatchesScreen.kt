@@ -129,7 +129,7 @@ fun NewsMatchesScreen(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                TabButton("الأخبار العاجلة", selectedTab == NewsTab.NEWS, Modifier.weight(1f)) {
+                TabButton("النشرة الإخبارية", selectedTab == NewsTab.NEWS, Modifier.weight(1f)) {
                     selectedTab = NewsTab.NEWS
                 }
                 TabButton("المباريات", selectedTab == NewsTab.MATCHES, Modifier.weight(1f)) {
@@ -177,7 +177,7 @@ private fun NewsFeed(viewModel: NewsMatchesViewModel, onOpen: (String) -> Unit) 
         viewModel.newsError != null && viewModel.news.isEmpty() -> ErrorState(viewModel.newsError!!) {
             viewModel.refreshNews()
         }
-        viewModel.news.isEmpty() -> EmptyState("لا توجد أخبار عاجلة متاحة حاليًا")
+        viewModel.news.isEmpty() -> EmptyState("لا توجد أخبار متاحة حاليًا")
         else -> LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -237,14 +237,17 @@ private fun NewsFeed(viewModel: NewsMatchesViewModel, onOpen: (String) -> Unit) 
                 }
             }
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(color = Color(0xFF5A2027), shape = RoundedCornerShape(6.dp)) {
-                        Text("عاجل", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("النشرة الإخبارية", color = NewsGold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("${viewModel.news.size} خبر", color = NewsMuted, fontSize = 12.sp)
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text("القاهرة الإخبارية", color = NewsMuted, fontSize = 13.sp)
-                    Spacer(Modifier.weight(1f))
-                    Text("${viewModel.news.size} خبر", color = NewsMuted, fontSize = 12.sp)
+                    Text(
+                        "${viewModel.news.count { it.category == "محلي" }} محلي  •  ${viewModel.news.count { it.category == "رياضي" }} رياضي  •  ${viewModel.news.count { it.category == "إقليمي وعالمي" }} إقليمي وعالمي",
+                        color = NewsMuted,
+                        fontSize = 11.sp
+                    )
                 }
             }
             items(viewModel.news, key = { it.id }) { item ->
@@ -267,6 +270,17 @@ private fun NewsCard(item: RadioNewsItem, onClick: () -> Unit) {
                 Spacer(Modifier.width(7.dp))
                 Text(item.source, color = NewsGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
+                if (item.category.isNotBlank()) {
+                    Surface(color = NewsPanelAlt, shape = RoundedCornerShape(6.dp)) {
+                        Text(
+                            item.category,
+                            color = NewsGold,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                        )
+                    }
+                }
                 if (item.publishedAt.isNotBlank()) {
                     Text(item.publishedAt.take(16).replace("T", " "), color = NewsMuted, fontSize = 10.sp)
                 }
