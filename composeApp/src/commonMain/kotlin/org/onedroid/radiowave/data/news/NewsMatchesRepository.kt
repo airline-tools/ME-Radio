@@ -64,41 +64,67 @@ class NewsMatchesRepository(
         val local = allEgyptian.filter { it.category == LOCAL_CATEGORY }.distinctNews()
         val sports = allEgyptian.filter { it.category == SPORTS_CATEGORY }.distinctNews()
 
-        val selectedLocal = local.take(10).toMutableList()
-        val selectedSports = sports.take(10).toMutableList()
-        var remaining = 20 - selectedLocal.size - selectedSports.size
-
-        if (remaining > 0) {
-            val extraSports = sports.drop(selectedSports.size)
-            val extraLocal = local.drop(selectedLocal.size)
-            if (selectedLocal.size < 10) {
-                val added = extraSports.take(remaining)
-                selectedSports.addAll(added)
-                remaining -= added.size
-            }
-            if (remaining > 0 && selectedSports.size < 10) {
-                val added = extraLocal.take(remaining)
-                selectedLocal.addAll(added)
-                remaining -= added.size
-            }
-            if (remaining > 0) {
-                val addedLocal = extraLocal.drop((selectedLocal.size - 10).coerceAtLeast(0)).take(remaining)
-                selectedLocal.addAll(addedLocal)
-                remaining -= addedLocal.size
-            }
-            if (remaining > 0) {
-                val addedSports = extraSports.drop((selectedSports.size - 10).coerceAtLeast(0)).take(remaining)
-                selectedSports.addAll(addedSports)
-            }
+        // Aim for 10 local + 10 sports. If one category is short,
+        // let the other category fill the remaining places up to 20.
+        var localTarget = minOf(10, local.size)
+        var sportsTarget = minOf(10, sports.size)
+        if (local.size < 10) {
+            sportsTarget = minOf(20 - localTarget, sports.size)
+        } else if (sports.size < 10) {
+            localTarget = minOf(20 - sportsTarget, local.size)
         }
 
-        val bulletin = (selectedLocal + selectedSports).take(20) +
-            cairo.map { it.copy(category = REGIONAL_CATEGORY) }.take(10)
+        // The bulletin starts with the oldest Egyptian stories and ends
+        // with the newest regional story from Cairo News.
+        val egyptian = (local.take(localTarget) + sports.take(sportsTarget))
+            .sortedBy { publishedOrder(it.publishedAt) }
+        val regional = cairo
+            .map { it.copy(category = REGIONAL_CATEGORY) }
+            .take(10)
+            .sortedBy { publishedOrder(it.publishedAt) }
+
+        val bulletin = egyptian + regional
 
         if (bulletin.isEmpty()) {
             throw IllegalStateException("تعذر تحميل الأخبار من المصادر المتاحة")
         }
         bulletin
+    }
+
+    private fun publishedOrder(value: String): Long {
+        val text = value.trim()
+        if (text.isBlank()) return Long.MIN_VALUE
+
+        // Cairo News publishes ISO timestamps; the newspapers commonly use
+        // RFC-822 dates such as "Mon, 30 Nov 2026 12:30:00 GMT".
+        try {
+            return kotlinx.datetime.Instant.parse(text).toEpochMilliseconds()
+        } catch (_: Throwable) {
+            // Try the RFC-822 form below.
+        }
+
+        val match = Regex(
+            """(?:[A-Za-z]{3},?\\s*)?(\\d{1,2})\\s+([A-Za-z]{3})\\s+(\\d{4})\\s+(\\d{2}):(\\d{2})(?::(\\d{2}))?""",
+            RegexOption.IGNORE_CASE
+        ).find(text) ?: return Long.MIN_VALUE
+        val months = mapOf(
+            "jan" to 1, "feb" to 2, "mar" to 3, "apr" to 4,
+            "may" to 5, "jun" to 6, "jul" to 7, "aug" to 8,
+            "sep" to 9, "oct" to 10, "nov" to 11, "dec" to 12
+        )
+        val month = months[match.groupValues[2].lowercase()] ?: return Long.MIN_VALUE
+        return try {
+            kotlinx.datetime.LocalDateTime(
+                match.groupValues[3].toInt(),
+                month,
+                match.groupValues[1].toInt(),
+                match.groupValues[4].toInt(),
+                match.groupValues[5].toInt(),
+                match.groupValues[6].ifBlank { "0" }.toInt()
+            ).toInstant(kotlinx.datetime.TimeZone.UTC).toEpochMilliseconds()
+        } catch (_: Throwable) {
+            Long.MIN_VALUE
+        }
     }
 
     private suspend fun safeNews(
