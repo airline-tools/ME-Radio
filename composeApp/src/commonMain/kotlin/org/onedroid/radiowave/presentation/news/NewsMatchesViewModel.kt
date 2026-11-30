@@ -184,10 +184,10 @@ class NewsMatchesViewModel(
         if (!isReading || isSpeechPaused || news.isEmpty()) return
         phase = BulletinPhase.INTRO
         val date = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-        val weekday = listOf("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")[date.dayOfWeek.ordinal]
-        val gregorianMonths = listOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+        val weekday = listOf("الِاثْنَيْنِ", "الثُّلَاثَاءِ", "الْأَرْبِعَاءِ", "الْخَمِيسِ", "الْجُمُعَةِ", "السَّبْتِ", "الْأَحَدِ")[date.dayOfWeek.ordinal]
+        val gregorianMonths = listOf("يَنَايِرَ", "فِبْرَايِرَ", "مَارِسَ", "أَبْرِيلَ", "مَايُو", "يُونْيُو", "يُولْيُو", "أَغُسْطُسَ", "سِبْتَمْبَرَ", "أُكْتُوبَرَ", "نُوفَمْبَرَ", "دِيسَمْبَرَ")
         val hijri = toTabularHijri(date.toEpochDays() + 2_440_588)
-        val intro = "إليكم آخر أخبار اليوم، $weekday، الموافق ${date.dayOfMonth} من شهر ${gregorianMonths[date.monthNumber - 1]} لعام ${date.year} ميلادياً، والموافق ${hijri.third} من شهر ${hijri.second} لعام ${hijri.first} هجرياً. نبدأ الآن نشرتنا الإخبارية."
+        val intro = "إِلَيْكُمْ آخِرُ أَخْبَارِ الْيَوْمِ… $weekday، الْمُوَافِقِ ${date.dayOfMonth} مِنْ شَهْرِ ${gregorianMonths[date.monthNumber - 1]} لِعَامِ ${date.year} مِيلَادِيًّا، وَالْمُوَافِقِ ${hijri.third} مِنْ شَهْرِ ${hijri.second} لِعَامِ ${hijri.first} هِجْرِيًّا. … نَبْدَأُ الْآنَ نَشْرَتَنَا الْإِخْبَارِيَّةَ."
         speechController.speak(intro) {
             viewModelScope.launch { if (isReading && !isSpeechPaused) speakSelected() }
         }
@@ -202,7 +202,7 @@ class NewsMatchesViewModel(
         val month = (24 * l2) / 709
         val day = l2 - (709 * month) / 24
         val year = 30 * n + j - 30
-        val months = listOf("محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة")
+        val months = listOf("مُحَرَّم", "صَفَر", "رَبِيعُ الْأَوَّل", "رَبِيعُ الْآخِر", "جُمَادَى الْأُولَى", "جُمَادَى الْآخِرَة", "رَجَب", "شَعْبَان", "رَمَضَان", "شَوَّال", "ذُو الْقَعْدَة", "ذُو الْحِجَّة")
         return Triple(year, months[(month - 1).coerceIn(0, 11)], day)
     }
 
@@ -211,11 +211,13 @@ class NewsMatchesViewModel(
         phase = BulletinPhase.STORY
         val item = news[selectedNewsIndex]
         val spokenText = buildString {
-            append(item.title)
+            // Natural pauses help the speech engine distinguish the headline from its details.
+            append(item.title.trim().trimEnd('.', '،', ':', ';'))
             if (item.summary.isNotBlank() && item.summary != item.title) {
-                append(". ")
-                append(item.summary)
+                append("… ")
+                append(item.summary.trim())
             }
+            append("…")
         }
         speechController.speak(spokenText) {
             viewModelScope.launch {
@@ -249,7 +251,7 @@ class NewsMatchesViewModel(
     private fun speakBulletinOutro() {
         if (!isReading || isSpeechPaused) return
         phase = BulletinPhase.OUTRO
-        speechController.speak("وهذه كانت أهم الأخبار للفترة المنقضية. شكرًا لحسن استماعكم.") {
+        speechController.speak("وَهَذِهِ أَهَمُّ الْأَخْبَارِ لِهَذِهِ الْفَتْرَةِ… شُكْرًا لِحُسْنِ اسْتِمَاعِكُمْ.") {
             viewModelScope.launch {
                 if (isReading && !isSpeechPaused) playClosing()
             }
