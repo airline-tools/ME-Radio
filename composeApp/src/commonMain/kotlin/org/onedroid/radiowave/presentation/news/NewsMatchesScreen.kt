@@ -243,11 +243,6 @@ private fun NewsFeed(viewModel: NewsMatchesViewModel, onOpen: (String) -> Unit) 
                         Spacer(Modifier.weight(1f))
                         Text("${viewModel.news.size} خبر", color = NewsMuted, fontSize = 12.sp)
                     }
-                    Text(
-                        "${viewModel.news.count { it.category == "محلي" }} محلي  •  ${viewModel.news.count { it.category == "رياضي" }} رياضي  •  ${viewModel.news.count { it.category == "إقليمي وعالمي" }} إقليمي وعالمي",
-                        color = NewsMuted,
-                        fontSize = 11.sp
-                    )
                 }
             }
             items(viewModel.news, key = { it.id }) { item ->
@@ -270,17 +265,6 @@ private fun NewsCard(item: RadioNewsItem, onClick: () -> Unit) {
                 Spacer(Modifier.width(7.dp))
                 Text(item.source, color = NewsGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
-                if (item.category.isNotBlank()) {
-                    Surface(color = NewsPanelAlt, shape = RoundedCornerShape(6.dp)) {
-                        Text(
-                            item.category,
-                            color = NewsGold,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
-                        )
-                    }
-                }
                 if (item.publishedAt.isNotBlank()) {
                     Text(item.publishedAt.take(16).replace("T", " "), color = NewsMuted, fontSize = 10.sp)
                 }
