@@ -101,7 +101,8 @@ class NewsMatchesViewModel(
         if (news.isEmpty()) return
         if (!isReading) {
             radioWasPlaying = playerRepository.pauseForAnnouncement()
-            selectedNewsIndex = 0
+            // The list is newest-first, so begin reading from its oldest (last) item.
+            selectedNewsIndex = news.lastIndex
             lastSpokenCategory = null
         }
         speechController.stop()
@@ -262,8 +263,10 @@ class NewsMatchesViewModel(
         speechController.speak(spokenText) {
             viewModelScope.launch {
                 if (!isReading || isSpeechPaused) return@launch
-                if (selectedNewsIndex < news.lastIndex) {
-                    selectedNewsIndex += 1
+                // Read chronologically: move from the oldest item (last index)
+                // toward the newest item (index zero) in the newest-first list.
+                if (selectedNewsIndex > 0) {
+                    selectedNewsIndex -= 1
                     playStinger()
                 } else {
                     speakBulletinOutro()
