@@ -84,15 +84,19 @@ class NewsMatchesRepository(
             localTarget = minOf(20 - sportsTarget, local.size)
         }
 
-        // Select the newest available stories first, then read each section
-        // from oldest to newest. Unknown publication dates go last.
-        val egyptian = (local.take(localTarget) + sports.take(sportsTarget))
+        // Keep the bulletin sections in a fixed editorial order:
+        // local first, then sports, then regional/international.
+        // Each section selects its newest available stories, then reads
+        // them from oldest to newest. Unknown dates are placed last.
+        val localSection = local.take(localTarget)
+            .sortedBy { publishedOrder(it.publishedAt) ?: Long.MAX_VALUE }
+        val sportsSection = sports.take(sportsTarget)
             .sortedBy { publishedOrder(it.publishedAt) ?: Long.MAX_VALUE }
         val regional = cairo
             .map { it.copy(category = REGIONAL_CATEGORY) }
             .sortedBy { publishedOrder(it.publishedAt) ?: Long.MAX_VALUE }
 
-        val bulletin = egyptian + regional
+        val bulletin = localSection + sportsSection + regional
 
         if (bulletin.isEmpty()) {
             throw IllegalStateException("تعذر تحميل الأخبار من المصادر المتاحة")
