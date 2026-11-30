@@ -272,7 +272,7 @@ class NewsMatchesRepository(
     private fun rssTag(block: String, tag: String): String {
         val escapedTag = Regex.escape(tag)
         val match = Regex(
-            "<" + escapedTag + "(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</" + escapedTag + ">",
+            "<" + escapedTag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + escapedTag + ">",
             RegexOption.IGNORE_CASE
         ).find(block) ?: return ""
         return match.groupValues[1]
