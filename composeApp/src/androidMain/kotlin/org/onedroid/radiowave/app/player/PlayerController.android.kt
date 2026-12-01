@@ -367,13 +367,29 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
 
     override fun pauseForAnnouncement(): Boolean {
         val connected = player ?: return false
-        val wasPlaying = connected.isPlaying
+
+        // Use playWhenReady rather than isPlaying: a live stream can be
+        // buffering or recovering from a temporary network interruption
+        // while still being intended to play.
+        val wasPlaying = connected.playWhenReady && connected.mediaItemCount > 0
         if (wasPlaying) connected.pause()
         return wasPlaying
     }
 
     override fun resumeAfterAnnouncement(shouldResume: Boolean) {
-        if (shouldResume) player?.play()
+        if (!shouldResume) return
+
+        val connected = player ?: return
+        if (connected.mediaItemCount == 0) return
+
+        // Recover the existing live item if the player became idle/ended
+        // while the announcement audio was using the device audio focus.
+        if (connected.playbackState == Player.STATE_IDLE ||
+            connected.playbackState == Player.STATE_ENDED
+        ) {
+            connected.prepare()
+        }
+        connected.play()
     }
 
     override fun play(audioUrl: String, referer: String?, stationName: String?) {
