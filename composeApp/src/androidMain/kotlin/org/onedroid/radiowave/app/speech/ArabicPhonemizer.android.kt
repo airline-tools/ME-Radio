@@ -12,10 +12,32 @@ internal class ArabicPhonemizer(
     private val diacritizer: CattArabicDiacritizer
 ) {
     fun phonemize(text: String): List<ArabicPhonemized> {
-        val parts = splitPhrases(text)
-        return parts.mapNotNull { part ->
-            phonemizePhrase(part.text, part.punctuation)
+        val output = mutableListOf<ArabicPhonemized>()
+        splitPhrases(text).forEach { part ->
+            val chunks = splitLongPhrase(part.text)
+            chunks.forEachIndexed { index, chunk ->
+                val punctuation = if (index == chunks.lastIndex) part.punctuation else ""
+                phonemizePhrase(chunk, punctuation)?.let(output::add)
+            }
         }
+        return output
+    }
+
+    private fun splitLongPhrase(value: String): List<String> {
+        if (value.length <= MAX_PHRASE_CHARACTERS) return listOf(value)
+        val words = value.split(Regex("\\\\s+")).filter { it.isNotBlank() }
+        val chunks = mutableListOf<String>()
+        var current = StringBuilder()
+        words.forEach { word ->
+            if (current.isNotEmpty() && current.length + word.length + 1 > MAX_PHRASE_CHARACTERS) {
+                chunks += current.toString()
+                current = StringBuilder()
+            }
+            if (current.isNotEmpty()) current.append(' ')
+            current.append(word)
+        }
+        if (current.isNotEmpty()) chunks += current.toString()
+        return chunks.ifEmpty { listOf(value) }
     }
 
     private fun phonemizePhrase(phrase: String, punctuation: String): ArabicPhonemized? {
@@ -390,6 +412,7 @@ internal class ArabicPhonemizer(
         private const val EOS = "<eos>"
         private const val SPACE = "<sp>"
         private const val UNK = "<unk>"
+        private const val MAX_PHRASE_CHARACTERS = 150
 
         private const val FATHA = 'َ'
         private const val DAMMA = 'ُ'
