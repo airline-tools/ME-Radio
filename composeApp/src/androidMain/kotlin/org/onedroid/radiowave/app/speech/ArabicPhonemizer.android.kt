@@ -119,7 +119,7 @@ internal class ArabicPhonemizer(
         stresses += 0L
 
         if (symbols.none { it in PHONE_SET }) return null
-        val ids = symbols.map { SYMBOL_TO_ID[it] ?: SYMBOL_TO_ID[UNK]!! }.toLongArray()
+        val ids = symbols.map { (SYMBOL_TO_ID[it] ?: SYMBOL_TO_ID[UNK]!!).toLong() }.toLongArray()
         return ArabicPhonemized(symbols, ids, stresses.toLongArray())
     }
 
