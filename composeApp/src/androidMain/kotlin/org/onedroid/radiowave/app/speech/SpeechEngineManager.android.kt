@@ -76,7 +76,10 @@ actual class SpeechEngineManager actual constructor(context: Any) {
     }
 
     private suspend fun downloadPackage(onProgress: (Float) -> Unit) {
-        val connection = (URL(ENGINE_PACKAGE_URL).openConnection() as HttpURLConnection).apply {
+        val abi = Build.SUPPORTED_ABIS.firstOrNull { it in ENGINE_PACKAGE_SHA256.keys }
+            ?: throw IllegalStateException("محرك الصوت لا يدعم معالج هذا الجهاز")
+        val packageUrl = "$ENGINE_PACKAGE_BASE$abi.zip"
+        val connection = (URL(packageUrl).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = true
             connectTimeout = 20_000
             readTimeout = 120_000
@@ -111,6 +114,11 @@ actual class SpeechEngineManager actual constructor(context: Any) {
             }
             if (downloadFile.length() < MINIMUM_PACKAGE_BYTES) {
                 throw IllegalStateException("ملف محرك الصوت الذي تم تنزيله غير مكتمل")
+            }
+            val actualArchiveHash = sha256(downloadFile)
+            val expectedArchiveHash = ENGINE_PACKAGE_SHA256.getValue(abi)
+            if (!actualArchiveHash.equals(expectedArchiveHash, ignoreCase = true)) {
+                throw IllegalStateException("فشل التحقق من ملف تنزيل محرك الصوت")
             }
             onProgress(0.99f)
         } finally {
@@ -214,8 +222,14 @@ actual class SpeechEngineManager actual constructor(context: Any) {
     }
 
     companion object {
-        private const val ENGINE_PACKAGE_URL =
-            "https://github.com/airline-tools/ME-Radio/releases/download/speech-engine-v2.1.0/ME-Radio-Arabic-Speech-Engine-v2.1.0.zip"
+        private const val ENGINE_PACKAGE_BASE =
+            "https://github.com/airline-tools/ME-Radio/releases/download/speech-engine-v2.1.0/ME-Radio-Arabic-Speech-Engine-v2.1.0-"
+        private val ENGINE_PACKAGE_SHA256 = mapOf(
+            "arm64-v8a" to "e7d650f47189f01bc85af4d15eebe34483577b0a3e0c72887e9c9aa998353376",
+            "armeabi-v7a" to "f6e8fa6a6fd8469ca65d8e48527fe6312b654b07c5e6d690f65d72ec4299d1ff",
+            "x86" to "2a16d99d35be4922c3329d9600a769bed24bcc19fafad11f46c67a72bd944f99",
+            "x86_64" to "d88b95bde7b7a2d7cc57789638654082956e9baf19b2fc0ae2db5f9d79851e1d"
+        )
         private const val MINIMUM_PACKAGE_BYTES = 90_000_000L
         private const val MAXIMUM_EXPANDED_BYTES = 450_000_000L
         private val HASH_LINE = Regex("^([0-9a-fA-F]{64})\\s+(.+)$")
