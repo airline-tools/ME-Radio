@@ -95,8 +95,12 @@ jobs:
           PY
 
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          mkdir -p "$ROOT/dex"
-          "$BUILD_TOOLS/d8" --min-api 24 --output "$ROOT/dex" "$ROOT/aar/classes.jar"
+          mkdir -p "$ROOT/dex" "$ROOT/bridge-classes"
+          javac -source 8 -target 8 -cp "$ROOT/aar/classes.jar" \
+            -d "$ROOT/bridge-classes" tools/speech-engine/OrtBridge.java
+          jar cf "$ROOT/aar/bridge.jar" -C "$ROOT/bridge-classes" .
+          "$BUILD_TOOLS/d8" --min-api 24 --output "$ROOT/dex" \
+            "$ROOT/aar/classes.jar" "$ROOT/aar/bridge.jar"
           test -s "$ROOT/dex/classes.dex"
           cp "$ROOT/dex/classes.dex" "$PACK/ort/classes.dex"
 
