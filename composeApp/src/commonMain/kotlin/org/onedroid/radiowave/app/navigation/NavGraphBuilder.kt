@@ -8,10 +8,12 @@ import org.onedroid.radiowave.presentation.home.HomeScreen
 import org.onedroid.radiowave.presentation.settings.SettingScreen
 import org.onedroid.radiowave.presentation.settings.SettingViewModel
 import org.onedroid.radiowave.presentation.news.NewsMatchesScreen
+import org.onedroid.radiowave.presentation.news.NewsMatchesViewModel
 
 fun NavGraphBuilder.navGraphBuilder(
     rootNavController: NavController,
-    settingViewModel: SettingViewModel
+    settingViewModel: SettingViewModel,
+    newsMatchesViewModel: NewsMatchesViewModel
 ) {
     composable<Route.Home> {
         HomeScreen(
@@ -20,7 +22,7 @@ fun NavGraphBuilder.navGraphBuilder(
     }
     composable<Route.NewsMatches> { backStackEntry ->
         val route = backStackEntry.toRoute<Route.NewsMatches>()
-        NewsMatchesScreen(rootNavController = rootNavController, initialTab = route.initialTab)
+        NewsMatchesScreen(rootNavController = rootNavController, initialTab = route.initialTab, viewModel = newsMatchesViewModel, settingViewModel = settingViewModel)
     }
     composable<Route.Settings> {
         SettingScreen(
