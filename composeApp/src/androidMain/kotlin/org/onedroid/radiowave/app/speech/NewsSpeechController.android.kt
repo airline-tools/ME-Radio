@@ -1,30 +1,59 @@
 package org.onedroid.radiowave.app.speech
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.koin.mp.KoinPlatform
+import org.onedroid.radiowave.app.utils.AppPreferences
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 
 actual class NewsSpeechController actual constructor(context: Any) {
+    private val appContext = (context as Context).applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val speechScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val engineManager: SpeechEngineManager by lazy {
+        KoinPlatform.getKoin().get<SpeechEngineManager>()
+    }
+    private val appPreferences: AppPreferences by lazy {
+        KoinPlatform.getKoin().get<AppPreferences>()
+    }
+
     private var completion: (() -> Unit)? = null
     private var pendingText: String? = null
     private var ready = false
     private var utteranceSequence = 0
     private var activeUtteranceId: String? = null
+    private var synthesisJob: Job? = null
+    @Volatile private var activeAudioTrack: AudioTrack? = null
+    @Volatile private var runtimeBridge: OrtRuntimeBridge? = null
     private lateinit var engine: TextToSpeech
 
     init {
-        engine = TextToSpeech((context as Context).applicationContext) { status ->
+        engine = TextToSpeech(appContext) { status ->
             ready = status == TextToSpeech.SUCCESS
             if (ready) {
                 configureArabicVoice()
                 pendingText?.let { text ->
                     pendingText = null
-                    speakNow(text)
+                    speakSystemNow(text)
                 }
             }
         }
@@ -56,11 +85,6 @@ actual class NewsSpeechController actual constructor(context: Any) {
         })
     }
 
-    /**
-     * Prefer a high-quality Egyptian Arabic voice already available in the
-     * selected system TTS engine. Fall back to another Arabic voice, then to
-     * the engine's normal language selection if no explicit voice is usable.
-     */
     private fun configureArabicVoice() {
         val egyptianArabic = Locale("ar", "EG")
         val voices = runCatching { engine.voices.orEmpty() }.getOrDefault(emptySet())
@@ -84,7 +108,6 @@ actual class NewsSpeechController actual constructor(context: Any) {
             val voiceStatus = runCatching { engine.setVoice(bestArabicVoice) }
                 .getOrDefault(TextToSpeech.ERROR)
             if (voiceStatus == TextToSpeech.SUCCESS) {
-                // Slightly calmer delivery for longer news bulletins.
                 engine.setSpeechRate(0.94f)
                 engine.setPitch(1.0f)
                 return
@@ -103,18 +126,144 @@ actual class NewsSpeechController actual constructor(context: Any) {
     actual fun speak(text: String, onDone: () -> Unit) {
         stop()
         completion = onDone
-        if (!ready) {
+
+        if (engineManager.isInstalled()) {
+            speakWithOptionalEngine(text)
+        } else if (!ready) {
             pendingText = text
-            return
+        } else {
+            speakSystemNow(text)
         }
-        speakNow(text)
     }
 
-    private fun speakNow(text: String) {
+    private fun speakWithOptionalEngine(text: String) {
+        val requestId = utteranceSequence
+        synthesisJob = speechScope.launch {
+            try {
+                val audio = synthesizeWithTinyVoca(text)
+                if (requestId != utteranceSequence) return@launch
+                playGeneratedAudio(audio, requestId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                mainHandler.post {
+                    if (requestId == utteranceSequence) {
+                        if (ready) speakSystemNow(text) else pendingText = text
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun synthesizeWithTinyVoca(text: String): FloatArray = withContext(Dispatchers.Default) {
+        val bridge = synchronized(this@NewsSpeechController) {
+            runtimeBridge ?: OrtRuntimeBridge(appContext, engineManager).also {
+                runtimeBridge = it
+            }
+        }
+        bridge.initialize()
+
+        val expandedText = ArabicNumberExpander.expand(text)
+        val phrases = ArabicPhonemizer(CattArabicDiacritizer(bridge)).phonemize(expandedText)
+        if (phrases.isEmpty()) throw IllegalArgumentException("لا يوجد نص عربي صالح للنطق")
+
+        val voice = if (appPreferences.getNewsSpeechVoiceSync() == "nm2") 3 else 2
+        val output = ArrayList<Float>()
+        val silenceSamples = (SAMPLE_RATE * 0.16f).toInt()
+
+        phrases.forEachIndexed { index, phrase ->
+            if (phrase.ids.size > MAX_PHONEMES) {
+                throw IllegalArgumentException("النص أطول من الحد المسموح للنطق في مقطع واحد")
+            }
+            val samples = bridge.runTinyVoca(phrase.ids, phrase.stress, voice)
+            val peak = samples.maxOfOrNull { abs(it) } ?: 0f
+            val gain = if (peak > 0.0001f) min(TARGET_PEAK / peak, MAX_GAIN) else 1f
+            samples.forEach { sample -> output += (sample * gain).coerceIn(-1f, 1f) }
+            if (index < phrases.lastIndex) repeat(silenceSamples) { output += 0f }
+        }
+        output.toFloatArray()
+    }
+
+    private suspend fun playGeneratedAudio(samples: FloatArray, requestId: Int) {
+        if (samples.isEmpty()) {
+            finishGeneratedSpeech(requestId)
+            return
+        }
+
+        var track: AudioTrack? = null
+        try {
+            val minimumBuffer = AudioTrack.getMinBufferSize(
+                SAMPLE_RATE,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            ).coerceAtLeast(4096)
+
+            track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setSampleRate(SAMPLE_RATE)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .build()
+                )
+                .setBufferSizeInBytes(minimumBuffer * 4)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+
+            activeAudioTrack = track
+            val pcm = ShortArray(samples.size) { index ->
+                (samples[index].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+            }
+            track.play()
+
+            var offset = 0
+            while (offset < pcm.size && requestId == utteranceSequence) {
+                val count = min(4096, pcm.size - offset)
+                val written = track.write(pcm, offset, count, AudioTrack.WRITE_BLOCKING)
+                if (written < 0) throw IllegalStateException("تعذر تشغيل الصوت")
+                if (written == 0) delay(10) else offset += written
+            }
+
+            while (requestId == utteranceSequence && track.playbackHeadPosition < pcm.size) {
+                delay(20)
+            }
+            if (requestId == utteranceSequence) finishGeneratedSpeech(requestId)
+        } finally {
+            runCatching { track?.pause() }
+            runCatching { track?.flush() }
+            runCatching { track?.stop() }
+            runCatching { track?.release() }
+            if (activeAudioTrack === track) activeAudioTrack = null
+        }
+    }
+
+    private fun finishGeneratedSpeech(requestId: Int) {
+        mainHandler.post {
+            if (requestId == utteranceSequence) {
+                synthesisJob = null
+                val callback = completion
+                completion = null
+                callback?.invoke()
+            }
+        }
+    }
+
+    private fun speakSystemNow(text: String) {
         val cleanText = text.replace(Regex("\\s+"), " ").trim()
         if (cleanText.isEmpty()) {
-            completion?.invoke()
+            val callback = completion
             completion = null
+            callback?.invoke()
+            return
+        }
+        if (!ready) {
+            pendingText = text
             return
         }
 
@@ -125,9 +274,35 @@ actual class NewsSpeechController actual constructor(context: Any) {
     }
 
     actual fun stop() {
+        utteranceSequence += 1
+        synthesisJob?.cancel()
+        synthesisJob = null
         pendingText = null
         completion = null
         activeUtteranceId = null
+
+        val track = activeAudioTrack
+        activeAudioTrack = null
+        if (track != null) {
+            runCatching { track.pause() }
+            runCatching { track.flush() }
+            runCatching { track.stop() }
+            runCatching { track.release() }
+        }
         if (ready) engine.stop()
+    }
+
+    fun releaseEngine() {
+        stop()
+        synchronized(this) {
+            runtimeBridge?.close()
+        }
+    }
+
+    companion object {
+        private const val SAMPLE_RATE = 24_000
+        private const val TARGET_PEAK = 0.82f
+        private const val MAX_GAIN = 4.0f
+        private const val MAX_PHONEMES = 500
     }
 }
