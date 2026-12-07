@@ -294,7 +294,7 @@ internal class ArabicPhonemizer(
             }
             output += PhonePart(consonant, false)
 
-            var effectiveMarks = marks
+            var effectiveMarks: Set<Char> = marks
             if (
                 character in "أإ" &&
                 effectiveMarks.none { it in SHORT.keys || it in TANWEEN.keys || it == SUKUN } &&
