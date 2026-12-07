@@ -1,6 +1,8 @@
 package org.onedroid.radiowave.app.speech
 
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -122,6 +124,7 @@ actual class NewsSpeechController actual constructor(context: Any) {
 
     actual fun speak(text: String, onDone: () -> Unit) {
         stop()
+        startBackgroundPlayback()
         completion = onDone
 
         if (engineManager.isInstalled()) {
@@ -266,7 +269,25 @@ actual class NewsSpeechController actual constructor(context: Any) {
         engine.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
     }
 
+    private fun startBackgroundPlayback() {
+        val intent = Intent(appContext, NewsPlaybackService::class.java)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                appContext.startForegroundService(intent)
+            } else {
+                appContext.startService(intent)
+            }
+        }
+    }
+
+    private fun stopBackgroundPlayback() {
+        runCatching {
+            appContext.stopService(Intent(appContext, NewsPlaybackService::class.java))
+        }
+    }
+
     actual fun stop() {
+        stopBackgroundPlayback()
         utteranceSequence += 1
         synthesisJob?.cancel()
         synthesisJob = null
