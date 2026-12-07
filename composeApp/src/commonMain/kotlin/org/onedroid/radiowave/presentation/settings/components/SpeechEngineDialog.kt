@@ -46,7 +46,7 @@ fun SpeechEngineDialog(
 
                 if (downloading) {
                     LinearProgressIndicator(
-                        progress = { progress },
+                        progress = progress,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text("${(progress * 100).toInt()}%")
