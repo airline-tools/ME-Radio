@@ -261,10 +261,10 @@ actual class SpeechEngineManager actual constructor(context: Any) {
         private const val ENGINE_PACKAGE_BASE =
             "https://github.com/airline-tools/ME-Radio/releases/download/speech-engine-v2.1.0/ME-Radio-Arabic-Speech-Engine-v2.1.0-"
         private val ENGINE_PACKAGE_SHA256 = mapOf(
-            "arm64-v8a" to "e7d650f47189f01bc85af4d15eebe34483577b0a3e0c72887e9c9aa998353376",
-            "armeabi-v7a" to "f6e8fa6a6fd8469ca65d8e48527fe6312b654b07c5e6d690f65d72ec4299d1ff",
-            "x86" to "2a16d99d35be4922c3329d9600a769bed24bcc19fafad11f46c67a72bd944f99",
-            "x86_64" to "d88b95bde7b7a2d7cc57789638654082956e9baf19b2fc0ae2db5f9d79851e1d"
+            "arm64-v8a" to "8eda67e030fe6c773d42eabfea3e08805f7f96d162da7df67759c6ae05241792",
+            "armeabi-v7a" to "76ae473dcc8cf1926bd376f8947ed4c83e86dc649dd6664399de9ba279e718c0",
+            "x86" to "f25cfa2df87beaa090e9ea0d94eafea1fd84995b1a978133e06a88e048ab33e5",
+            "x86_64" to "51853a89063b490668cc27203bd783c3645904e6c91842897430ff06a51e5f44"
         )
         private const val MINIMUM_PACKAGE_BYTES = 90_000_000L
         private const val MAXIMUM_EXPANDED_BYTES = 450_000_000L
