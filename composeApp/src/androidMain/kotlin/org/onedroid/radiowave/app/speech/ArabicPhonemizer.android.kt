@@ -25,7 +25,7 @@ internal class ArabicPhonemizer(
 
     private fun splitLongPhrase(value: String): List<String> {
         if (value.length <= MAX_PHRASE_CHARACTERS) return listOf(value)
-        val words = value.split(Regex("\\\\s+")).filter { it.isNotBlank() }
+        val words = value.split(Regex("\\s+")).filter { it.isNotBlank() }
         val chunks = mutableListOf<String>()
         var current = StringBuilder()
         words.forEach { word ->
