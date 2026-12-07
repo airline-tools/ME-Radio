@@ -7,8 +7,5 @@ sealed interface Route {
     data object Home : Route
 
     @Serializable
-    data object Settings : Route
-
-    @Serializable
     data class NewsMatches(val initialTab: String = "news") : Route
 }
