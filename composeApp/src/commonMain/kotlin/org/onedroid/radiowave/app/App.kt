@@ -11,8 +11,7 @@ import org.onedroid.radiowave.presentation.settings.SettingViewModel
 fun App() {
     KoinContext {
         val settingViewModel = koinViewModel<SettingViewModel>()
-        val currentTheme = settingViewModel.theme
-        AppTheme(currentTheme) {
+        AppTheme {
             NavigationScreenRoot(
                 settingViewModel = settingViewModel
             )
