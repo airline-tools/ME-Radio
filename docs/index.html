@@ -4,9 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1425">
-  <meta name="description" content="حمّل ME Radio للأندرويد واستمتع بآلاف محطات الراديو من حول العالم.">
+  <meta name="description" content="حمّل ME Radio مجانًا للأندرويد. استمع إلى محطات الراديو المباشرة، وتابع الأخبار والنشرة الصوتية العربية.">
+  <link rel="canonical" href="https://me-radio.github.io/ME-Radio/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ME Radio | تحميل التطبيق">
+  <meta property="og:description" content="مشغل راديو مجاني للأندرويد مع محطات من حول العالم ومزايا صوتية للأخبار.">
+  <meta property="og:url" content="https://me-radio.github.io/ME-Radio/">
+  <meta property="og:image" content="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/icon.png">
   <title>ME Radio | تحميل التطبيق</title>
-  <link rel="icon" href="https://raw.githubusercontent.com/airline-tools/ME-Radio/main/readme/icon.png">
+  <link rel="icon" href="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -56,10 +62,10 @@
   <div class="wrap">
     <header>
       <div class="brand">
-        <img src="https://raw.githubusercontent.com/airline-tools/ME-Radio/main/readme/icon.png" alt="ME Radio">
+        <img src="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/icon.png" alt="ME Radio">
         <div>ME RADIO<small>صوت العالم في مكان واحد</small></div>
       </div>
-      <a class="top-link" href="https://github.com/airline-tools/ME-Radio" target="_blank" rel="noopener">صفحة المشروع على GitHub ↗</a>
+      <a class="top-link" href="https://github.com/me-radio/ME-Radio" target="_blank" rel="noopener">صفحة المشروع على GitHub ↗</a>
     </header>
 
     <main>
@@ -70,10 +76,10 @@
       </section>
 
       <section class="download-card" aria-label="تحميل التطبيق">
-        <img class="app-icon" src="https://raw.githubusercontent.com/airline-tools/ME-Radio/main/readme/icon.png" alt="أيقونة ME Radio">
+        <img class="app-icon" src="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/icon.png" alt="أيقونة ME Radio">
         <h2 class="app-name">ME Radio</h2>
         <p class="app-sub">مشغل راديو الإنترنت لنظام Android</p>
-        <a id="downloadButton" class="download-btn" href="https://github.com/airline-tools/ME-Radio/releases/latest/download/ME-Radio.apk">
+        <a id="downloadButton" class="download-btn" href="https://github.com/me-radio/ME-Radio/releases/latest/download/ME-Radio.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
           تحميل أحدث إصدار APK
         </a>
@@ -83,7 +89,7 @@
           <span>آخر تحديث: <strong id="date">—</strong></span>
         </div>
         <div id="releaseStatus" class="status" aria-live="polite">زر التحميل يفتح أحدث إصدار متاح تلقائيًا.</div>
-        <a class="release-link" href="https://github.com/airline-tools/ME-Radio/releases" target="_blank" rel="noopener">عرض سجل الإصدارات والتغييرات</a>
+        <a class="release-link" href="https://github.com/me-radio/ME-Radio/releases" target="_blank" rel="noopener">عرض سجل الإصدارات والتغييرات</a>
       </section>
 
       <section class="features" aria-label="مميزات التطبيق">
@@ -116,7 +122,7 @@
       if (!value) return "—";
       return new Intl.DateTimeFormat("ar-EG", {year:"numeric",month:"short",day:"numeric"}).format(new Date(value));
     };
-    fetch("https://api.github.com/repos/airline-tools/ME-Radio/releases/latest", {headers:{Accept:"application/vnd.github+json"}})
+    fetch("https://api.github.com/repos/me-radio/ME-Radio/releases/latest", {headers:{Accept:"application/vnd.github+json"}})
       .then(response => { if (!response.ok) throw new Error("release unavailable"); return response.json(); })
       .then(release => {
         const apk = (release.assets || []).find(asset => asset.name === "ME-Radio.apk");
