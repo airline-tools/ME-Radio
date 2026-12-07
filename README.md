@@ -2,13 +2,13 @@
 <p><img src="https://github.com/OneDroid/RadioWave/blob/main/readme/web/icon-512.png" alt="RadioWave Logo" width="128"/></p>
 <h3 align="center">RadioWave</h3>
   <p align="center">
-RadioWave is a cross-platform internet radio player for Android and iOS, built with Kotlin Multiplatform. It provides access to over 50,000 stations worldwide with automatic song recognition that identifies what's playing in real time.
+ME Radio is an Android internet radio player built with Kotlin and Jetpack Compose. It provides access to over 50,000 stations worldwide with automatic song recognition that identifies what's playing in real time.
   </p>
 
 [![License](https://img.shields.io/badge/license-GPLv3-yellow.svg)](LICENSE)
 ![GitHub Release](https://img.shields.io/github/v/release/OneDroid/RadioWave?logo=github)
 ![Fdroid Release](https://img.shields.io/f-droid/v/org.onedroid.radiowave.svg?logo=F-Droid)
-![Static Badge](https://img.shields.io/badge/Platforms-Android%20%26%20iOS-8A2BE2)
+![Static Badge](https://img.shields.io/badge/Platform-Android-3DDC84)
 ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/OneDroid/RadioWave/total?logo=github&color=brightgreen)
 ![visitors](https://visitor-badge.laobi.icu/badge?page_id=OneDroid.RadioWave)
 [![SavePalestine](https://raw.githubusercontent.com/OneDroid/.github/refs/heads/main/images/badge/save-palestine.svg)](https://techforpalestine.org/learn-more)
@@ -23,7 +23,6 @@ RadioWave is a cross-platform internet radio player for Android and iOS, built w
 
 SHA-256: `ED:1E:40:16:F2:4E:35:01:DD:C3:02:6B:AC:A0:4E:C8:C8:21:09:E7:48:EC:9F:81:79:32:80:3A:83:8D:80:F8`
 
-> ⚠️ **Note:** The iOS version is currently in early access and has not been fully tested yet.
 
 ## App Features
 
@@ -75,8 +74,8 @@ This project is powered by a combination of awesome technologies and libraries, 
 
 | Name                                      | Description                                                  |
 |-------------------------------------------|--------------------------------------------------------------|
-| [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform.html) | Simplifies the development of cross-platform projects.       |
-| [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform) | Builds responsive, modern user interfaces across multiple platforms. |
+| [Kotlin](https://kotlinlang.org/) | Main programming language used to build the Android app. |
+| [Jetpack Compose](https://developer.android.com/compose) | Builds the Android user interface with declarative UI components. |
 | [Kotlin Serialization](https://kotlinlang.org/docs/serialization.html) | Handles JSON and other formats with built-in serialization support. |
 | [Material3](https://developer.android.com/jetpack/androidx/releases/compose-material3) | Provides Material Design 3 components and guidelines for UI design. |
 | [Datastore Preferences](https://developer.android.com/topic/libraries/architecture/datastore) | A modern tool for storing key-value data locally.            |

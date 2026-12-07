@@ -16,9 +16,6 @@ plugins {
 kotlin {
     compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
     androidTarget { compilerOptions { jvmTarget.set(JvmTarget.JVM_22) } }
-    listOf(iosX64(), iosArm64(), iosSimulatorArm64()).forEach { iosTarget ->
-        iosTarget.binaries.framework { baseName = "ComposeApp"; isStatic = true }
-    }
     room { schemaDirectory("$projectDir/schemas") }
     sourceSets {
         androidMain.dependencies {
@@ -53,7 +50,6 @@ kotlin {
             api(libs.datastore)
             api(libs.koin.core)
         }
-        iosMain.dependencies { implementation(libs.ktor.client.darwin) }
         dependencies { ksp(libs.androidx.room.compiler) }
     }
 }
