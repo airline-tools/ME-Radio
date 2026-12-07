@@ -24,7 +24,7 @@ actual class SpeechEngineManager actual constructor(context: Any) {
 
     actual fun isInstalled(): Boolean {
         val runtime = runtimeDirectory() ?: return false
-        return File(engineDirectory, "ort/classes.dex").isFile &&
+        return File(engineDirectory, "ort/onnxruntime.jar").isFile &&
             File(engineDirectory, "models/catt/encoder.onnx").isFile &&
             File(engineDirectory, "models/catt/decoder.onnx").isFile &&
             File(engineDirectory, "models/tiny-voca/model.onnx").isFile &&
