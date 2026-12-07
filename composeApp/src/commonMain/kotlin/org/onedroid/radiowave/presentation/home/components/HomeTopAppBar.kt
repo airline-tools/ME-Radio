@@ -3,7 +3,6 @@ package org.onedroid.radiowave.presentation.home.components
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,14 +62,6 @@ fun HomeTopAppBar(
                 toggleSearch()
             }) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(Res.string.search))
-            }
-            IconButton(onClick = {
-                rootNavController.navigate(Route.Settings)
-            }) {
-                Icon(
-                    Icons.Outlined.Settings,
-                    contentDescription = stringResource(Res.string.settings)
-                )
             }
         },
         scrollBehavior = scrollBehavior
