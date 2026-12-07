@@ -38,9 +38,20 @@ class AppPreferences(
             preferences[stationCatalogKey] = json
         }
     }
-}
 
     suspend fun getNewsSpeechVoice(): String = dataStore.data.map { preferences ->
+        preferences[newsSpeechVoiceKey] ?: "nf2"
+    }.first()
+
+    fun getNewsSpeechVoiceSync(): String = runBlocking {
+        getNewsSpeechVoice()
+    }
+
+    suspend fun changeNewsSpeechVoice(value: String) = dataStore.edit { preferences ->
+        preferences[newsSpeechVoiceKey] = if (value == "nm2") "nm2" else "nf2"
+    }
+}
+: String = dataStore.data.map { preferences ->
         preferences[newsSpeechVoiceKey] ?: "nf2"
     }.first()
 
