@@ -4,7 +4,9 @@ internal class CattArabicDiacritizer(
     private val runtime: OrtRuntimeBridge
 ) {
     fun diacritize(text: String): String {
-        if (text.any { it in HARAKAT }) return text
+        val arabicLetterCount = text.count { it in '\\u0621'..'\\u064A' }
+        val harakatCount = text.count { it in HARAKAT }
+        if (arabicLetterCount > 0 && harakatCount * 2 >= arabicLetterCount) return text
         val cleaned = cleanArabic(text)
         if (cleaned.isBlank()) return text
 
