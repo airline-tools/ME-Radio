@@ -195,7 +195,7 @@ class NewsMatchesViewModel(
         val weekday = listOf("الِاثْنَيْنِ", "الثُّلَاثَاءِ", "الْأَرْبِعَاءِ", "الْخَمِيسِ", "الْجُمُعَةِ", "السَّبْتِ", "الْأَحَدِ")[date.dayOfWeek.ordinal]
         val gregorianMonths = listOf("يَنَايِرَ", "فِبْرَايِرَ", "مَارِسَ", "أَبْرِيلَ", "مَايُو", "يُونْيُو", "يُولْيُو", "أَغُسْطُسَ", "سِبْتَمْبَرَ", "أُكْتُوبَرَ", "نُوفَمْبَرَ", "دِيسَمْبَرَ")
         val hijri = toTabularHijri(date.toEpochDays() + 2_440_588)
-        val intro = "إِلَيْكُمْ أَبْرَزَ أَخْبَارِ الْيَوْمِ… نَقْرَأُهَا لَكُمْ يَوْمَ $weekday، الْمُوَافِقِ ${date.dayOfMonth} مِنْ شَهْرِ ${gregorianMonths[date.monthNumber - 1]} لِعَامِ ${date.year} مِيلَادِيًّا، وَالْمُوَافِقِ ${hijri.third} مِنْ شَهْرِ ${hijri.second} لِعَامِ ${hijri.first} هِجْرِيًّا. … نَبْدَأُ الْآنَ نَشْرَتَنَا الْإِخْبَارِيَّةَ."
+        val intro = "إِلَيْكُمْ أَبْرَزَ أَخْبَارِ الْيَوْمِ، نَقْرَأُهَا لَكُمْ يَوْمَ $weekday، الْمُوَافِقِ ${date.dayOfMonth} مِنْ شَهْرِ ${gregorianMonths[date.monthNumber - 1]} لِعَامِ ${date.year} مِيلَادِيًّا، وَيُوَافِقُ ${hijri.third} مِنْ شَهْرِ ${hijri.second} لِعَامِ ${hijri.first} هِجْرِيًّا. نَبْدَأُ الْآنَ نَشْرَتَنَا الْإِخْبَارِيَّةَ."
         speechController.speak(intro) {
             viewModelScope.launch { if (isReading && !isSpeechPaused) speakSelected() }
         }
