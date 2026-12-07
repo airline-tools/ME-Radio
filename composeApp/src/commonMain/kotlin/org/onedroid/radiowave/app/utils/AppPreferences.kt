@@ -11,19 +11,8 @@ import kotlinx.coroutines.runBlocking
 class AppPreferences(
     private val dataStore: DataStore<Preferences>
 ) {
-    private val themeKey = stringPreferencesKey("theme")
     private val stationCatalogKey = stringPreferencesKey("me_radio_station_catalog")
     private val newsSpeechVoiceKey = stringPreferencesKey("me_radio_news_speech_voice")
-
-    suspend fun getTheme() = dataStore.data.map { preferences ->
-        preferences[themeKey] ?: Theme.LIGHT_MODE.name
-    }.first()
-
-    fun getThemeSync(): String = runBlocking { getTheme() }
-
-    suspend fun changeThemeMode(value: String) = dataStore.edit { preferences ->
-        preferences[themeKey] = value
-    }
 
     // Keep the last valid GitHub catalog on-device for offline startup.
     suspend fun getCachedStationCatalog(): String? =
