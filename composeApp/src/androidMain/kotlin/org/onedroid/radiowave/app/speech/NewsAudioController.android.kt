@@ -1,8 +1,6 @@
 package org.onedroid.radiowave.app.speech
 
 import android.content.Context
-import android.content.Intent
-import android.os.Build
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
@@ -19,14 +17,6 @@ actual class NewsAudioController actual constructor(context: Any) {
 
     actual fun play(bytes: ByteArray, maxDurationMs: Long?, onDone: () -> Unit) {
         stop()
-        val serviceIntent = Intent(appContext, NewsPlaybackService::class.java)
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                appContext.startForegroundService(serviceIntent)
-            } else {
-                appContext.startService(serviceIntent)
-            }
-        }
         completion = onDone
         if (bytes.isEmpty()) {
             Log.e("NewsAudioController", "Bulletin MP3 resource is empty")
