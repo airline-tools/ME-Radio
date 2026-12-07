@@ -220,7 +220,7 @@ actual class SpeechEngineManager actual constructor(context: Any) {
         } ?: throw IllegalStateException("محرك الصوت لا يدعم معالج هذا الجهاز")
 
         val required = listOf(
-            "ort/classes.dex",
+            "ort/onnxruntime.jar",
             "models/catt/encoder.onnx",
             "models/catt/decoder.onnx",
             "models/tiny-voca/model.onnx",
