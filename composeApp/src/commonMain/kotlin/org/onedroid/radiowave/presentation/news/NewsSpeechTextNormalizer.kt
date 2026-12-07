@@ -331,9 +331,7 @@ internal object NewsSpeechTextNormalizer {
         "AI" to "إيه آي", "GDP" to "جِي دِي بِي",
         "COVID-19" to "كُوفِيد تِسْعَة عَشَر",
         "كوفيد-19" to "كُوفِيد تِسْعَة عَشَر",
-        "كورونا" to "كُورُونَا"
-    )
-
+        "كورونا" to "كُورُونَا",
 
         // High-frequency Arabic newsroom vocabulary (fully vocalized for TTS)
         "الملفات" to "الْمِلَفَّات", "ملفات" to "مِلَفَّات",
@@ -461,7 +459,8 @@ internal object NewsSpeechTextNormalizer {
         "الجامعات" to "الْجَامِعَات", "جامعة" to "جَامِعَة",
         "الجامعة" to "الْجَامِعَة", "جامعات" to "جَامِعَات",
         "المدارس" to "الْمَدَارِس", "مدارس" to "مَدَارِس",
-        "المدرسة" to "الْمَدْرَسَة", "مدرسة" to "مَدْرَسَة",
+        "المدرسة" to "الْمَدْرَسَة", "مدرسة" to "مَدْرَسَة"
+    )
 
     private val compiledEntries by lazy {
         entries.sortedByDescending { it.first.length }.map { (source, pronunciation) ->
