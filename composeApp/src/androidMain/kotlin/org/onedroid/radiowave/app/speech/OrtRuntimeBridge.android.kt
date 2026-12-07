@@ -22,6 +22,15 @@ internal class OrtRuntimeBridge(
             ?: throw IllegalStateException("محرك الصوت لا يدعم معالج هذا الجهاز")
         val runtimeJar = File(root, "ort/onnxruntime.jar")
         if (!runtimeJar.isFile) throw IllegalStateException("ملفات تشغيل محرك الصوت غير مكتملة")
+        listOf(
+            runtimeJar,
+            File(runtimePath, "libonnxruntime.so"),
+            File(runtimePath, "libonnxruntime4j_jni.so")
+        ).forEach { file ->
+            if (file.canWrite() && !file.setReadOnly()) {
+                throw IllegalStateException("تعذر تأمين ملفات تشغيل محرك الصوت")
+            }
+        }
 
         val optimizedDirectory = File(appContext.codeCacheDir, "me-radio-ort").apply {
             if (!exists()) mkdirs()
