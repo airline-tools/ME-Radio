@@ -33,7 +33,8 @@ interface PlayerRepository {
         onRetryClick: () -> Unit,
         onCloseClick: () -> Unit,
         onNewsClick: () -> Unit,
-        onMatchesClick: () -> Unit
+        onMatchesClick: () -> Unit,
+        onSettingsClick: () -> Unit
     )
 
     fun onCleared()
