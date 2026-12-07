@@ -183,7 +183,8 @@ fun HomeScreen(
                         scope.launch { bottomSheetState.bottomSheetState.hide() }
                     },
                     onNewsClick = { rootNavController.navigate(Route.NewsMatches("news")) },
-                    onMatchesClick = { rootNavController.navigate(Route.NewsMatches("matches")) }
+                    onMatchesClick = { rootNavController.navigate(Route.NewsMatches("matches")) },
+                    onSettingsClick = { rootNavController.navigate(Route.Settings) }
                 )
             }
         },
