@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1425">
+  <meta name="description" content="حمّل ME Radio للأندرويد واستمتع بآلاف محطات الراديو من حول العالم.">
+  <title>ME Radio | تحميل التطبيق</title>
+  <link rel="icon" href="https://raw.githubusercontent.com/airline-tools/ME-Radio/main/readme/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#08111f;--panel:#101e32;--panel2:#14243b;--gold:#d8b56d;--gold2:#f1d99f;--text:#f6f2e9;--muted:#aab7c8;--line:rgba(216,181,109,.2)}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:"Cairo",sans-serif;color:var(--text);background:radial-gradient(ellipse at 50% -15%,#1d3555 0,transparent 52%),linear-gradient(145deg,#08111f,#0b1729 55%,#080f1b)}
+    a{color:inherit}
+    .wrap{width:min(1060px,calc(100% - 36px));margin:auto}
+    header{display:flex;align-items:center;justify-content:space-between;padding:25px 0}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.3px}
+    .brand img{width:48px;height:48px;object-fit:contain;border-radius:14px}
+    .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500;letter-spacing:0}
+    .top-link{font-size:13px;color:var(--gold2);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 16px}
+    main{padding:45px 0 70px}
+    .hero{text-align:center;max-width:760px;margin:0 auto}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--gold2);border:1px solid var(--line);background:rgba(216,181,109,.07);padding:6px 14px;border-radius:999px;font-size:12px}
+    .dot{width:7px;height:7px;background:#61d49a;border-radius:50%;box-shadow:0 0 12px #61d49a}
+    h1{font-size:clamp(34px,6vw,60px);line-height:1.25;margin:22px 0 12px;font-weight:900}
+    h1 span{color:var(--gold2)}
+    .lead{color:var(--muted);font-size:16px;line-height:2;max-width:650px;margin:0 auto}
+    .download-card{position:relative;overflow:hidden;max-width:660px;margin:38px auto 0;padding:30px;border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,rgba(24,43,68,.96),rgba(13,26,44,.96));box-shadow:0 24px 70px rgba(0,0,0,.3)}
+    .download-card:before{content:"";position:absolute;width:230px;height:230px;border-radius:50%;background:rgba(216,181,109,.08);filter:blur(50px);top:-130px;left:-70px;pointer-events:none}
+    .app-icon{width:92px;height:92px;object-fit:contain;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.3);margin-bottom:12px}
+    .app-name{font-size:24px;font-weight:800;margin:0}
+    .app-sub{font-size:13px;color:var(--muted);margin:3px 0 20px}
+    .download-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:min(100%,390px);margin:0 auto;padding:15px 22px;border-radius:15px;background:linear-gradient(110deg,#c59b4e,#f0d89b);color:#172236;text-decoration:none;font-size:17px;font-weight:900;box-shadow:0 9px 28px rgba(216,181,109,.2);transition:transform .2s,filter .2s}
+    .download-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+    .download-btn svg{width:23px;height:23px}
+    .meta{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin-top:19px;color:var(--muted);font-size:12px}
+    .meta strong{color:var(--text);font-weight:700}
+    .status{min-height:22px;color:var(--muted);font-size:12px;margin-top:12px}
+    .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:58px 0 0}
+    .feature{padding:22px;border:1px solid rgba(255,255,255,.07);border-radius:18px;background:rgba(16,30,50,.7)}
+    .feature .ico{font-size:23px;margin-bottom:9px}
+    .feature h3{font-size:15px;margin:0 0 6px}
+    .feature p{font-size:12px;color:var(--muted);line-height:1.9;margin:0}
+    .steps{margin:45px auto 0;max-width:700px;padding:25px 28px;border:1px solid rgba(255,255,255,.07);border-radius:20px;background:rgba(16,30,50,.55)}
+    .steps h2{font-size:18px;margin:0 0 14px}
+    .steps ol{margin:0;padding-right:22px;color:var(--muted);font-size:13px;line-height:2.2}
+    .release-link{display:inline-block;margin-top:15px;color:var(--gold2);font-size:12px;text-decoration:none}
+    footer{text-align:center;padding:25px 0 35px;color:#7f90a6;font-size:11px;border-top:1px solid rgba(255,255,255,.06)}
+    @media(max-width:650px){header{padding:17px 0}.top-link{font-size:11px;padding:7px 11px}.brand img{width:42px;height:42px}main{padding:28px 0 48px}.download-card{padding:24px 17px;margin-top:28px}.features{grid-template-columns:1fr;gap:10px;margin-top:38px}.feature{display:flex;gap:14px;align-items:flex-start;padding:17px}.feature .ico{margin:0}.steps{padding:21px 18px}.lead{font-size:14px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <img src="https://raw.githubusercontent.com/airline-tools/ME-Radio/main/readme/icon.png" alt="ME Radio">
+        <div>ME RADIO<small>صوت العالم في مكان واحد</small></div>
+      </div>
+      <a class="top-link" href="https://github.com/airline-tools/ME-Radio" target="_blank" rel="noopener">صفحة المشروع على GitHub ↗</a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow"><span class="dot"></span> تطبيق أندرويد</div>
+        <h1>العالم كله…<br><span>على موجة واحدة</span></h1>
+        <p class="lead">استمع إلى محطات الراديو من مختلف أنحاء العالم، اكتشف محطات جديدة، واحفظ محطاتك المفضلة في تجربة بسيطة وأنيقة.</p>
+      </section>
+
+      <section class="download-card" aria-label="تحميل التطبيق">
+        <img class="app-icon" src="https://raw.githubusercontent.com/airline-tools/ME-Radio/main/readme/icon.png" alt="أيقونة ME Radio">
+        <h2 class="app-name">ME Radio</h2>
+        <p class="app-sub">مشغل راديو الإنترنت لنظام Android</p>
+        <a id="downloadButton" class="download-btn" href="https://github.com/airline-tools/ME-Radio/releases/latest/download/ME-Radio.apk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          تحميل أحدث إصدار APK
+        </a>
+        <div class="meta">
+          <span>الإصدار: <strong id="version">جارٍ التحقق…</strong></span>
+          <span>الحجم: <strong id="size">—</strong></span>
+          <span>آخر تحديث: <strong id="date">—</strong></span>
+        </div>
+        <div id="releaseStatus" class="status" aria-live="polite">زر التحميل يفتح أحدث إصدار متاح تلقائيًا.</div>
+        <a class="release-link" href="https://github.com/airline-tools/ME-Radio/releases" target="_blank" rel="noopener">عرض سجل الإصدارات والتغييرات</a>
+      </section>
+
+      <section class="features" aria-label="مميزات التطبيق">
+        <article class="feature"><div class="ico">📻</div><div><h3>محطات من العالم</h3><p>اكتشف وابحث عن محطات راديو متنوعة حسب الاسم والنوع والبلد واللغة.</p></div></article>
+        <article class="feature"><div class="ico">❤️</div><div><h3>محطاتك المفضلة</h3><p>احتفظ بمحطاتك المفضلة لتصل إليها بسهولة في أي وقت.</p></div></article>
+        <article class="feature"><div class="ico">🎵</div><div><h3>تعرف على الموسيقى</h3><p>ميزة التعرف التلقائي على الأغاني أثناء الاستماع.</p></div></article>
+      </section>
+
+      <section class="steps">
+        <h2>طريقة التثبيت</h2>
+        <ol>
+          <li>اضغط على زر تحميل أحدث إصدار APK.</li>
+          <li>بعد اكتمال التحميل، افتح ملف ME-Radio.apk.</li>
+          <li>إذا طلب الهاتف الإذن، اسمح بتثبيت التطبيقات من هذا المصدر.</li>
+          <li>اضغط تثبيت، ثم افتح التطبيق واستمتع بالاستماع.</li>
+        </ol>
+      </section>
+    </main>
+
+    <footer>ME Radio · تطبيق مجاني للأندرويد · © <span id="year"></span></footer>
+  </div>
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+    const formatSize = bytes => {
+      if (!bytes) return "—";
+      const mb = bytes / (1024 * 1024);
+      return mb.toFixed(1) + " MB";
+    };
+    const formatDate = value => {
+      if (!value) return "—";
+      return new Intl.DateTimeFormat("ar-EG", {year:"numeric",month:"short",day:"numeric"}).format(new Date(value));
+    };
+    fetch("https://api.github.com/repos/airline-tools/ME-Radio/releases/latest", {headers:{Accept:"application/vnd.github+json"}})
+      .then(response => { if (!response.ok) throw new Error("release unavailable"); return response.json(); })
+      .then(release => {
+        const apk = (release.assets || []).find(asset => asset.name === "ME-Radio.apk");
+        document.getElementById("version").textContent = release.name || release.tag_name || "أحدث إصدار";
+        document.getElementById("date").textContent = formatDate(release.published_at);
+        if (apk) document.getElementById("size").textContent = formatSize(apk.size);
+        document.getElementById("releaseStatus").textContent = apk ? "أحدث إصدار جاهز للتحميل." : "زر التحميل يفتح صفحة أحدث إصدار.";
+      })
+      .catch(() => {
+        document.getElementById("version").textContent = "أحدث إصدار";
+        document.getElementById("releaseStatus").textContent = "يمكنك تحميل أحدث نسخة مباشرة من زر التحميل.";
+      });
+  </script>
+</body>
+</html>
