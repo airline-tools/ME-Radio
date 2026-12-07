@@ -99,6 +99,8 @@ class NewsMatchesViewModel(
     fun startReading() {
         if (news.isEmpty()) return
         if (!isReading) {
+            speechController.stopBackgroundPlayback()
+            speechController.startBackgroundPlayback()
             radioWasPlaying = playerRepository.pauseForAnnouncement()
             // The list is newest-first, so begin reading from its oldest (last) item.
             selectedNewsIndex = news.lastIndex
@@ -115,6 +117,7 @@ class NewsMatchesViewModel(
                 if (isReading && !isSpeechPaused) playOpening(bytes)
             } catch (error: Throwable) {
                 isReading = false
+                speechController.stopBackgroundPlayback()
                 playerRepository.resumeAfterAnnouncement(radioWasPlaying)
                 radioWasPlaying = false
                 newsError = "تعذر تحميل موسيقى النشرة: " + (error.message ?: "خطأ غير معروف")
@@ -137,12 +140,14 @@ class NewsMatchesViewModel(
         if (!isReading || isSpeechPaused) return
         speechController.stop()
         audioController.stop()
+        speechController.stopBackgroundPlayback()
         isSpeechPaused = true
     }
 
     fun resumeReading() {
         if (!isReading || !isSpeechPaused) return
         isSpeechPaused = false
+        speechController.startBackgroundPlayback()
         when (phase) {
             BulletinPhase.OPENING -> playOpening()
             BulletinPhase.INTRO -> speakBulletinIntro()
@@ -156,6 +161,7 @@ class NewsMatchesViewModel(
     fun stopReading() {
         speechController.stop()
         audioController.stop()
+        speechController.stopBackgroundPlayback()
         isReading = false
         isSpeechPaused = false
         playerRepository.resumeAfterAnnouncement(radioWasPlaying)
@@ -281,6 +287,7 @@ class NewsMatchesViewModel(
     override fun onCleared() {
         speechController.stop()
         audioController.stop()
+        speechController.stopBackgroundPlayback()
         playerRepository.resumeAfterAnnouncement(radioWasPlaying)
         super.onCleared()
     }
