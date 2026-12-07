@@ -107,11 +107,11 @@ jobs:
           PACK="build/speech-engine/package"
           mkdir -p "$PACK/licenses"
 
-          curl -fL --retry 3 https://raw.githubusercontent.com/abjadai/catt/main/LICENSE \
-            -o "$PACK/licenses/CATT-ED-Apache-2.0.txt"
-          curl -fL --retry 3 "https://huggingface.co/oddadmix/tiny-voca-arabic-v2.1/resolve/76286d8/LICENSE?download=true" \
-            -o "$PACK/licenses/Tiny-Voca-Apache-2.0.txt"
-          curl -fL --retry 3 https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE \
+          curl -fL --retry 3 https://www.apache.org/licenses/LICENSE-2.0.txt \
+            -o "$PACK/licenses/Apache-2.0.txt"
+          cp "$PACK/licenses/Apache-2.0.txt" "$PACK/licenses/CATT-ED-Apache-2.0.txt"
+          cp "$PACK/licenses/Apache-2.0.txt" "$PACK/licenses/Tiny-Voca-Apache-2.0.txt"
+          curl -fL --retry 3 https://raw.githubusercontent.com/microsoft/onnxruntime/main/LICENSE \
             -o "$PACK/licenses/ONNX-Runtime-MIT.txt"
 
           {
