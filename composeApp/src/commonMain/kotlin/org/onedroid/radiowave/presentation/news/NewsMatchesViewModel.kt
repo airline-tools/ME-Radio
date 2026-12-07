@@ -129,7 +129,8 @@ class NewsMatchesViewModel(
         if (!isReading || isSpeechPaused) return
         val audioBytes = bytes ?: return
         phase = BulletinPhase.OPENING
-        audioController.play(audioBytes, null) {
+        // Keep the signature tune recognizable without making listeners wait through the full track.
+        audioController.play(audioBytes, 4_000L) {
             viewModelScope.launch {
                 if (isReading && !isSpeechPaused) speakBulletinIntro()
             }
