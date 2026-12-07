@@ -150,15 +150,47 @@ jobs:
             find models ort runtime licenses -type f -print0 | sort -z | xargs -0 sha256sum
           } > "$PACK/MANIFEST-SHA256.txt"
 
-      - name: Create downloadable engine archive
+      - name: Create device-specific engine archives
         shell: bash
         run: |
           set -euo pipefail
-          cd build/speech-engine/package
-          zip -qr ../ME-Radio-Arabic-Speech-Engine-v2.1.0.zip .
-          cd -
-          ls -lh build/speech-engine/ME-Radio-Arabic-Speech-Engine-v2.1.0.zip
-          unzip -t build/speech-engine/ME-Radio-Arabic-Speech-Engine-v2.1.0.zip
+          ROOT="$PWD/build/speech-engine"
+          SOURCE="$ROOT/package"
+          for ABI in arm64-v8a armeabi-v7a x86_64 x86; do
+            PACK="$ROOT/package-$ABI"
+            mkdir -p "$PACK/runtime/$ABI"
+            cp -a "$SOURCE/models" "$PACK/"
+            cp -a "$SOURCE/ort" "$PACK/"
+            cp -a "$SOURCE/licenses" "$PACK/"
+            cp "$SOURCE/runtime/$ABI/"*.so "$PACK/runtime/$ABI/"
+
+            {
+              echo "ME Radio optional Arabic speech engine"
+              echo "Target ABI: $ABI"
+              echo "CATT ED: official Abjad AI v2 ONNX encoder-decoder"
+              echo "Tiny-Voca Arabic: oddadmix v2.1, voice IDs 2=nf2 female news, 3=nm2 male news"
+              echo "ONNX Runtime Android: 1.22.0"
+              echo "Audio output: 24000 Hz mono"
+              echo
+              cd "$PACK"
+              find models ort runtime licenses -type f -print0 | sort -z | xargs -0 sha256sum
+              cd -
+            } > "$PACK/MANIFEST-SHA256.txt"
+
+            cd "$PACK"
+            zip -qr "$ROOT/ME-Radio-Arabic-Speech-Engine-v2.1.0-$ABI.zip" .
+            cd -
+            unzip -t "$ROOT/ME-Radio-Arabic-Speech-Engine-v2.1.0-$ABI.zip" >/dev/null
+            ls -lh "$ROOT/ME-Radio-Arabic-Speech-Engine-v2.1.0-$ABI.zip"
+          done
+
+      - name: Remove superseded universal engine archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete-asset speech-engine-v2.1.0 \
+            ME-Radio-Arabic-Speech-Engine-v2.1.0.zip --yes || true
 
       - name: Publish optional engine package
         uses: softprops/action-gh-release@v2
@@ -170,10 +202,10 @@ jobs:
             Optional offline Arabic speech engine for ME Radio Android.
 
             Includes the official CATT ED diacritizer, Tiny-Voca Arabic v2.1 ONNX model,
-            and ABI-specific ONNX Runtime 1.22.0 libraries. This package is downloaded
-            only after the user explicitly chooses to install the speech engine in the app.
+            and ONNX Runtime 1.22.0. Choose the package matching the device ABI.
+            Download starts only after the user explicitly chooses to install the engine.
             Female news voice: nf2. Male news voice: nm2.
-          files: build/speech-engine/ME-Radio-Arabic-Speech-Engine-v2.1.0.zip
+          files: build/speech-engine/ME-Radio-Arabic-Speech-Engine-v2.1.0-*.zip
           fail_on_unmatched_files: true
           overwrite_files: true
           make_latest: false
