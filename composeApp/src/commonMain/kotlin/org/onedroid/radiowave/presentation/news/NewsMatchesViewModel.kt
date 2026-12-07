@@ -129,8 +129,8 @@ class NewsMatchesViewModel(
         if (!isReading || isSpeechPaused) return
         val audioBytes = bytes ?: return
         phase = BulletinPhase.OPENING
-        // Keep the signature tune recognizable without making listeners wait through the full track.
-        audioController.play(audioBytes, 4_000L) {
+        // Let the complete opening theme play before the bulletin introduction.
+        audioController.play(audioBytes, null) {
             viewModelScope.launch {
                 if (isReading && !isSpeechPaused) speakBulletinIntro()
             }
