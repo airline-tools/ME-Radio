@@ -78,10 +78,10 @@ public final class OrtBridge {
 
         for (int q = 0; q < targetLength; q++) {
             for (int k = 0; k < targetLength; k++) {
-                targetMask[0][0][q][k] = k <= q;
+                targetMask[0][0][q][k] = target[q] != 0L && target[k] != 0L && k <= q;
             }
             for (int k = 0; k < sourceLength; k++) {
-                sourceTargetMask[0][0][q][k] = true;
+                sourceTargetMask[0][0][q][k] = target[q] != 0L;
             }
         }
 
