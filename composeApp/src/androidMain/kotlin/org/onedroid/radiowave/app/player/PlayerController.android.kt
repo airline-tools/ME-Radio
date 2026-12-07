@@ -182,7 +182,8 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
         onRetryClick: () -> Unit,
         onCloseClick: () -> Unit,
         onNewsClick: () -> Unit,
-        onMatchesClick: () -> Unit
+        onMatchesClick: () -> Unit,
+        onSettingsClick: () -> Unit
     ) {
         val isPlayingState by isPlaying.collectAsState()
         val useStationGrid = remember { isTvOrCarDevice() }
@@ -255,6 +256,7 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
             onCloseClick = onCloseClick,
             onNewsClick = onNewsClick,
             onMatchesClick = onMatchesClick,
+            onSettingsClick = onSettingsClick,
             onPlayPauseClick = { pauseResume() },
             onPreviousClick = onPreviousClick,
             onNextClick = onNextClick,
