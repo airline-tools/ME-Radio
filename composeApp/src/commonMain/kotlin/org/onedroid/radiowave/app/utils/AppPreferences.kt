@@ -2,8 +2,8 @@ package org.onedroid.radiowave.app.utils
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
@@ -19,11 +19,7 @@ class AppPreferences(
         preferences[themeKey] ?: Theme.LIGHT_MODE.name
     }.first()
 
-    fun getThemeSync(): String {
-        return runBlocking {
-            getTheme()
-        }
-    }
+    fun getThemeSync(): String = runBlocking { getTheme() }
 
     suspend fun changeThemeMode(value: String) = dataStore.edit { preferences ->
         preferences[themeKey] = value
@@ -43,22 +39,9 @@ class AppPreferences(
         preferences[newsSpeechVoiceKey] ?: "nf2"
     }.first()
 
-    fun getNewsSpeechVoiceSync(): String = runBlocking {
-        getNewsSpeechVoice()
-    }
+    fun getNewsSpeechVoiceSync(): String = runBlocking { getNewsSpeechVoice() }
 
     suspend fun changeNewsSpeechVoice(value: String) = dataStore.edit { preferences ->
         preferences[newsSpeechVoiceKey] = if (value == "nm2") "nm2" else "nf2"
     }
 }
-: String = dataStore.data.map { preferences ->
-        preferences[newsSpeechVoiceKey] ?: "nf2"
-    }.first()
-
-    fun getNewsSpeechVoiceSync(): String = runBlocking {
-        getNewsSpeechVoice()
-    }
-
-    suspend fun changeNewsSpeechVoice(value: String) = dataStore.edit { preferences ->
-        preferences[newsSpeechVoiceKey] = if (value == "nm2") "nm2" else "nf2"
-    }
