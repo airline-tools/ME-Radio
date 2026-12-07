@@ -124,7 +124,6 @@ actual class NewsSpeechController actual constructor(context: Any) {
 
     actual fun speak(text: String, onDone: () -> Unit) {
         stop()
-        startBackgroundPlayback()
         completion = onDone
 
         if (engineManager.isInstalled()) {
@@ -269,7 +268,7 @@ actual class NewsSpeechController actual constructor(context: Any) {
         engine.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
     }
 
-    private fun startBackgroundPlayback() {
+    actual fun startBackgroundPlayback() {
         val intent = Intent(appContext, NewsPlaybackService::class.java)
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -280,14 +279,13 @@ actual class NewsSpeechController actual constructor(context: Any) {
         }
     }
 
-    private fun stopBackgroundPlayback() {
+    actual fun stopBackgroundPlayback() {
         runCatching {
             appContext.stopService(Intent(appContext, NewsPlaybackService::class.java))
         }
     }
 
     actual fun stop() {
-        stopBackgroundPlayback()
         utteranceSequence += 1
         synthesisJob?.cancel()
         synthesisJob = null
