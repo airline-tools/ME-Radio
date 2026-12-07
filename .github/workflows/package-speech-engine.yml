@@ -68,7 +68,7 @@ jobs:
           with ZipFile(root / "downloads/catt-ed.zip") as archive:
               for filename in ("encoder.onnx", "decoder.onnx"):
                   matches = [entry for entry in archive.infolist()
-                              if not entry.is_dir() and entry.filename.endswith("/" + filename)]
+                              if not entry.is_dir() and Path(entry.filename).name == filename]
                   if len(matches) != 1:
                       raise SystemExit(f"Expected exactly one {filename} in official CATT ED archive; found {len(matches)}")
                   target = pack / "models/catt" / filename
