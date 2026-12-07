@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -49,7 +50,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
 import coil3.compose.AsyncImage
-import org.koin.compose.viewmodel.koinViewModel
+import org.onedroid.radiowave.presentation.settings.SettingViewModel
+import org.onedroid.radiowave.presentation.settings.components.SpeechEngineDialog
 import org.onedroid.radiowave.data.news.RadioMatchItem
 import org.onedroid.radiowave.data.news.RadioNewsItem
 
@@ -67,12 +69,27 @@ private enum class NewsTab { NEWS, MATCHES }
 fun NewsMatchesScreen(
     rootNavController: NavController,
     initialTab: String = "news",
-    viewModel: NewsMatchesViewModel = koinViewModel()
+    viewModel: NewsMatchesViewModel,
+    settingViewModel: SettingViewModel
 ) {
     var selectedTab by remember(initialTab) {
         mutableStateOf(if (initialTab == "matches") NewsTab.MATCHES else NewsTab.NEWS)
     }
     val uriHandler = LocalUriHandler.current
+
+    if (settingViewModel.isSpeechEngineDialog) {
+        SpeechEngineDialog(
+            installed = settingViewModel.speechEngineInstalled,
+            downloading = settingViewModel.isSpeechEngineDownloading,
+            progress = settingViewModel.speechEngineProgress,
+            error = settingViewModel.speechEngineError,
+            selectedVoice = settingViewModel.newsSpeechVoice,
+            onInstall = settingViewModel::installSpeechEngine,
+            onDelete = settingViewModel::deleteSpeechEngine,
+            onVoiceChange = settingViewModel::changeNewsSpeechVoice,
+            onDismiss = settingViewModel::speechEngineDialogToggle
+        )
+    }
 
     // Load only the selected feed. Keep the inactive tab idle so slow
     // sources never compete for bandwidth or parsing time.
@@ -106,6 +123,13 @@ fun NewsMatchesScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { settingViewModel.speechEngineDialogToggle() }) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = "إعدادات الصوت",
+                            tint = NewsGold
+                        )
+                    }
                     Surface(
                         modifier = Modifier
                             .size(36.dp)
