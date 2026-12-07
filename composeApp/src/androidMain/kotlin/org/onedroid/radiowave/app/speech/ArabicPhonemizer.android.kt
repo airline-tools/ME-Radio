@@ -110,7 +110,7 @@ internal class ArabicPhonemizer(
         LEXICON[bare]?.let { lexicon ->
             var sequence = LEXICON_PHONE_PATTERN.findAll(lexicon).map { it.value }.toList()
             if (bare.startsWith("ال") && !firstInPhrase) sequence = sequence.drop(2)
-            if (!lastInPhrase && lexicon.lastOrNull() in listOf('a', 'i', 'u') && sequence.size > 1) {
+            if (!lastInPhrase && (lexicon.endsWith('a') || lexicon.endsWith('i') || lexicon.endsWith('u')) && sequence.size > 1) {
                 return sequence.mapIndexed { index, phone ->
                     PhonePart(phone, index == sequence.lastIndex)
                 } to bare.startsWith("ال")
@@ -168,7 +168,7 @@ internal class ArabicPhonemizer(
                 }
             }
             index++
-            if (next in SUN_LETTERS) {
+            if (next != null && next in SUN_LETTERS) {
                 index++
                 if (index < letters.size && letters[index].letter != 'ل' &&
                     SHADDA !in letters[index].marks
@@ -182,7 +182,7 @@ internal class ArabicPhonemizer(
         } else if (articleLam) {
             index = 1
             val next = letters.getOrNull(2)?.letter
-            if (next in SUN_LETTERS && next != 'ل') {
+            if (next != null && next in SUN_LETTERS && next != 'ل') {
                 index = 2
                 if (SHADDA !in letters[2].marks) letters[2].marks += SHADDA
             } else {
@@ -252,7 +252,7 @@ internal class ArabicPhonemizer(
                         continue
                     }
                     previousVowel == null || previousVowel in VOWELS -> {
-                        if (SUKUN !in marks && marks.isEmpty() && previousVowel !in VOWELS) {
+                        if (SUKUN !in marks && marks.isEmpty() && (previousVowel == null || previousVowel !in VOWELS)) {
                             output += PhonePart(shortLong.second, false)
                             index++
                             continue
