@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,6 +21,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.onedroid.radiowave.app.utils.Theme
 import org.onedroid.radiowave.presentation.settings.components.ClearDataDialog
 import org.onedroid.radiowave.presentation.settings.components.SettingItem
+import org.onedroid.radiowave.presentation.settings.components.SpeechEngineDialog
 import org.onedroid.radiowave.presentation.settings.components.ThemeSelectionDialog
 import radiowave.composeapp.generated.resources.Res
 import radiowave.composeapp.generated.resources.clear_data
@@ -56,6 +58,20 @@ fun SettingScreen(
                 },
             )
         }
+
+        viewModel.isSpeechEngineDialog -> {
+            SpeechEngineDialog(
+                installed = viewModel.speechEngineInstalled,
+                downloading = viewModel.isSpeechEngineDownloading,
+                progress = viewModel.speechEngineProgress,
+                error = viewModel.speechEngineError,
+                selectedVoice = viewModel.newsSpeechVoice,
+                onInstall = viewModel::installSpeechEngine,
+                onDelete = viewModel::deleteSpeechEngine,
+                onVoiceChange = viewModel::changeNewsSpeechVoice,
+                onDismiss = viewModel::speechEngineDialogToggle
+            )
+        }
     }
 
     Scaffold(
@@ -88,6 +104,15 @@ fun SettingScreen(
                     },
                     painter = Icons.Filled.Settings,
                     itemName = stringResource(Res.string.theme)
+                )
+            }
+            item {
+                SettingItem(
+                    onClick = {
+                        viewModel.speechEngineDialogToggle()
+                    },
+                    painter = Icons.Filled.VolumeUp,
+                    itemName = "محرك النطق العربي"
                 )
             }
             item {
