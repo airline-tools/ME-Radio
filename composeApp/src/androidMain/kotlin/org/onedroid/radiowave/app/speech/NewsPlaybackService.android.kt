@@ -7,12 +7,15 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 
 /**
  * Keeps the news bulletin eligible for uninterrupted playback while the
  * activity is backgrounded or the screen is off.
  */
 class NewsPlaybackService : Service() {
+
+    private var playbackWakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -29,6 +32,12 @@ class NewsPlaybackService : Service() {
                 .createNotificationChannel(channel)
         }
         startForeground(NOTIFICATION_ID, buildNotification())
+        playbackWakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ME Radio:NewsPlayback")
+            .apply {
+                setReferenceCounted(false)
+                acquire(3 * 60 * 60 * 1000L)
+            }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -50,6 +59,14 @@ class NewsPlaybackService : Service() {
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_TRANSPORT)
             .build()
+    }
+
+    override fun onDestroy() {
+        playbackWakeLock?.let { lock ->
+            if (lock.isHeld) lock.release()
+        }
+        playbackWakeLock = null
+        super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
