@@ -11,10 +11,11 @@ internal class OrtRuntimeBridge(
     private val appContext = context.applicationContext
     private var classLoader: DexClassLoader? = null
     private var bridgeClass: Class<*>? = null
+    private var initialized = false
 
     @Synchronized
     fun initialize() {
-        if (bridgeClass != null) return
+        if (initialized) return
 
         val root = File(engineManager.engineRootPath())
         val runtimePath = engineManager.runtimePath()
@@ -25,13 +26,13 @@ internal class OrtRuntimeBridge(
         val optimizedDirectory = File(appContext.codeCacheDir, "me-radio-ort").apply {
             if (!exists()) mkdirs()
         }
-        val loader = DexClassLoader(
+        val loader = classLoader ?: DexClassLoader(
             runtimeJar.absolutePath,
             optimizedDirectory.absolutePath,
             runtimePath,
             appContext.classLoader
-        )
-        val bridge = loader.loadClass("org.onedroid.radiowave.speechengine.OrtBridge")
+        ).also { classLoader = it }
+        val bridge = bridgeClass ?: loader.loadClass("org.onedroid.radiowave.speechengine.OrtBridge").also { bridgeClass = it }
         bridge.getMethod(
             "initialize",
             String::class.java,
@@ -44,8 +45,7 @@ internal class OrtRuntimeBridge(
             File(root, "models/tiny-voca/model.onnx").absolutePath
         )
 
-        classLoader = loader
-        bridgeClass = bridge
+        initialized = true
     }
 
     @Synchronized
@@ -85,8 +85,7 @@ internal class OrtRuntimeBridge(
     fun close() {
         val bridge = bridgeClass ?: return
         runCatching { bridge.getMethod("closeSessions").invoke(null) }
-        bridgeClass = null
-        classLoader = null
+        initialized = false
     }
 
     private fun requireBridge(): Class<*> {
