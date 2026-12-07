@@ -1,0 +1,150 @@
+name: Package optional Arabic speech engine
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: optional-speech-engine-package
+  cancel-in-progress: false
+
+jobs:
+  package-engine:
+    name: Build downloadable ME Radio speech engine
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '22'
+
+      - name: Download pinned speech models and ONNX Runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/speech-engine/downloads
+
+          curl -fL --retry 3 --retry-all-errors \
+            https://github.com/abjadai/catt/releases/download/v2/ed_model_onnx.zip \
+            -o build/speech-engine/downloads/catt-ed.zip
+          echo "75d2a6360725c7e0bbb238b5a950f621fb8e30b21ad7c65e91e0f36759bcb3ce  build/speech-engine/downloads/catt-ed.zip" | sha256sum -c -
+
+          curl -fL --retry 3 --retry-all-errors \
+            "https://huggingface.co/oddadmix/tiny-voca-arabic-v2.1/resolve/76286d8/onnx/model.onnx?download=true" \
+            -o build/speech-engine/downloads/tiny-voca.onnx
+          test "$(stat -c%s build/speech-engine/downloads/tiny-voca.onnx)" -gt 15000000
+
+          curl -fL --retry 3 --retry-all-errors \
+            https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar \
+            -o build/speech-engine/downloads/onnxruntime-android.aar
+          echo "04a4617a9c797cf49225595e45b5546081cb34c86ac817581141577d3b7dbfe2  build/speech-engine/downloads/onnxruntime-android.aar" | sha256sum -c -
+
+      - name: Assemble model files and ABI-specific runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$PWD/build/speech-engine"
+          PACK="$ROOT/package"
+          mkdir -p "$PACK/models/catt" "$PACK/models/tiny-voca" "$PACK/ort" "$ROOT/aar"
+
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+
+          root = Path("build/speech-engine")
+          pack = root / "package"
+
+          with ZipFile(root / "downloads/catt-ed.zip") as archive:
+              for filename in ("encoder.onnx", "decoder.onnx"):
+                  matches = [entry for entry in archive.infolist()
+                              if not entry.is_dir() and entry.filename.endswith("/" + filename)]
+                  if len(matches) != 1:
+                      raise SystemExit(f"Expected exactly one {filename} in official CATT ED archive; found {len(matches)}")
+                  target = pack / "models/catt" / filename
+                  with archive.open(matches[0]) as source, target.open("wb") as output:
+                      shutil.copyfileobj(source, output)
+                  if target.stat().st_size < 10_000_000:
+                      raise SystemExit(f"Unexpectedly small CATT file: {target}")
+
+          shutil.copy2(root / "downloads/tiny-voca.onnx", pack / "models/tiny-voca/model.onnx")
+
+          with ZipFile(root / "downloads/onnxruntime-android.aar") as archive:
+              classes = archive.read("classes.jar")
+              (root / "aar/classes.jar").write_bytes(classes)
+              for abi in ("arm64-v8a", "armeabi-v7a", "x86_64", "x86"):
+                  target_dir = pack / "runtime" / abi
+                  target_dir.mkdir(parents=True, exist_ok=True)
+                  for library in ("libonnxruntime.so", "libonnxruntime4j_jni.so"):
+                      entry = f"jni/{abi}/{library}"
+                      try:
+                          data = archive.read(entry)
+                      except KeyError:
+                          raise SystemExit(f"Missing required ONNX Runtime library: {entry}")
+                      (target_dir / library).write_bytes(data)
+          PY
+
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          mkdir -p "$ROOT/dex"
+          "$BUILD_TOOLS/d8" --min-api 24 --output "$ROOT/dex" "$ROOT/aar/classes.jar"
+          test -s "$ROOT/dex/classes.dex"
+          cp "$ROOT/dex/classes.dex" "$PACK/ort/classes.dex"
+
+      - name: Include licenses and generate verified manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACK="build/speech-engine/package"
+          mkdir -p "$PACK/licenses"
+
+          curl -fL --retry 3 https://raw.githubusercontent.com/abjadai/catt/main/LICENSE \
+            -o "$PACK/licenses/CATT-ED-Apache-2.0.txt"
+          curl -fL --retry 3 https://huggingface.co/oddadmix/tiny-voca-arabic-v2.1/resolve/76286d8/LICENSE?download=true \
+            -o "$PACK/licenses/Tiny-Voca-Apache-2.0.txt"
+          curl -fL --retry 3 https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE \
+            -o "$PACK/licenses/ONNX-Runtime-MIT.txt"
+
+          {
+            echo "ME Radio optional Arabic speech engine"
+            echo "CATT ED: official Abjad AI v2 ONNX encoder-decoder"
+            echo "Tiny-Voca Arabic: oddadmix v2.1, voice IDs 2=nf2 female news, 3=nm2 male news"
+            echo "ONNX Runtime Android: 1.22.0"
+            echo "Audio output: 24000 Hz mono"
+            echo
+            cd "$PACK"
+            find models ort runtime licenses -type f -print0 | sort -z | xargs -0 sha256sum
+          } > "$PACK/MANIFEST-SHA256.txt"
+
+      - name: Create downloadable engine archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd build/speech-engine/package
+          zip -qr ../ME-Radio-Arabic-Speech-Engine-v2.1.0.zip .
+          cd -
+          ls -lh build/speech-engine/ME-Radio-Arabic-Speech-Engine-v2.1.0.zip
+          unzip -t build/speech-engine/ME-Radio-Arabic-Speech-Engine-v2.1.0.zip
+
+      - name: Publish optional engine package
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: speech-engine-v2.1.0
+          name: ME Radio Arabic Speech Engine v2.1.0
+          target_commitish: main
+          body: |
+            Optional offline Arabic speech engine for ME Radio Android.
+
+            Includes the official CATT ED diacritizer, Tiny-Voca Arabic v2.1 ONNX model,
+            and ABI-specific ONNX Runtime 1.22.0 libraries. This package is downloaded
+            only after the user explicitly chooses to install the speech engine in the app.
+            Female news voice: nf2. Male news voice: nm2.
+          files: build/speech-engine/ME-Radio-Arabic-Speech-Engine-v2.1.0.zip
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          make_latest: false
