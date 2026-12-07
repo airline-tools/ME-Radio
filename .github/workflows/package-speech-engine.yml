@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - .github/workflows/package-speech-engine.yml
+      - tools/speech-engine/OrtBridge.java
   workflow_dispatch:
 
 permissions:
