@@ -43,7 +43,8 @@ class PlayerRepositoryImpl(
         onRetryClick: () -> Unit,
         onCloseClick: () -> Unit,
         onNewsClick: () -> Unit,
-        onMatchesClick: () -> Unit
+        onMatchesClick: () -> Unit,
+        onSettingsClick: () -> Unit
     ) {
         playerController.PLayerUI(
             radio = radio,
@@ -68,7 +69,8 @@ class PlayerRepositoryImpl(
             onRetryClick = onRetryClick,
             onCloseClick = onCloseClick,
             onNewsClick = onNewsClick,
-            onMatchesClick = onMatchesClick
+            onMatchesClick = onMatchesClick,
+            onSettingsClick = onSettingsClick
         )
     }
 
