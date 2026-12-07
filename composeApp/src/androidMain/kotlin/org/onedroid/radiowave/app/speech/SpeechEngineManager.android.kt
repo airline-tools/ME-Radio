@@ -22,6 +22,7 @@ actual class SpeechEngineManager actual constructor(context: Any) {
     private val engineDirectory = File(appContext.filesDir, "speech-engine")
     private val downloadFile = File(appContext.cacheDir, "me-radio-speech-engine.zip")
     private val stagingDirectory = File(appContext.filesDir, "speech-engine-installing")
+    private var sharedRuntimeBridge: OrtRuntimeBridge? = null
 
     actual fun isInstalled(): Boolean {
         val runtime = runtimeDirectory() ?: return false
@@ -37,6 +38,18 @@ actual class SpeechEngineManager actual constructor(context: Any) {
     actual fun engineRootPath(): String = engineDirectory.absolutePath
 
     actual fun runtimePath(): String? = runtimeDirectory()?.absolutePath
+
+    @Synchronized
+    internal fun runtimeBridge(): OrtRuntimeBridge {
+        return sharedRuntimeBridge ?: OrtRuntimeBridge(appContext, this).also {
+            sharedRuntimeBridge = it
+        }
+    }
+
+    @Synchronized
+    internal fun releaseRuntimeSessions() {
+        sharedRuntimeBridge?.close()
+    }
 
     private fun runtimeDirectory(): File? {
         val abi = Build.SUPPORTED_ABIS.firstOrNull { supported ->
@@ -66,9 +79,12 @@ actual class SpeechEngineManager actual constructor(context: Any) {
             if (!stagingDirectory.renameTo(engineDirectory)) {
                 throw IllegalStateException("تعذر تثبيت ملفات محرك الصوت")
             }
+            validateInstalledEngine()
             onProgress(1f)
         } catch (error: Throwable) {
             stagingDirectory.deleteRecursively()
+            engineDirectory.deleteRecursively()
+            releaseRuntimeSessions()
             throw error
         } finally {
             downloadFile.delete()
@@ -123,6 +139,25 @@ actual class SpeechEngineManager actual constructor(context: Any) {
             onProgress(0.99f)
         } finally {
             connection.disconnect()
+        }
+    }
+
+    private suspend fun validateInstalledEngine() = withContext(Dispatchers.Default) {
+        val bridge = runtimeBridge()
+        try {
+            bridge.initialize()
+            val phrase = ArabicPhonemizer(CattArabicDiacritizer(bridge))
+                .phonemize("هذا اختبار لمحرك النطق العربي")
+                .firstOrNull()
+                ?: throw IllegalStateException("تعذر تجهيز اختبار النطق")
+            val audio = bridge.runTinyVoca(phrase.ids, phrase.stress, 2)
+            if (audio.size < 2_400 || audio.any { !it.isFinite() } ||
+                audio.none { kotlin.math.abs(it) > 0.0001f }
+            ) {
+                throw IllegalStateException("لم ينتج محرك الصوت عينة صوتية سليمة")
+            }
+        } finally {
+            bridge.close()
         }
     }
 
@@ -203,6 +238,7 @@ actual class SpeechEngineManager actual constructor(context: Any) {
         runCatching {
             KoinPlatform.getKoin().get<NewsSpeechController>().releaseEngine()
         }
+        releaseRuntimeSessions()
         engineDirectory.deleteRecursively()
         stagingDirectory.deleteRecursively()
         downloadFile.delete()
