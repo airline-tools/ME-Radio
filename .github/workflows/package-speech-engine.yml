@@ -102,7 +102,7 @@ jobs:
           "$BUILD_TOOLS/d8" --min-api 24 --output "$ROOT/dex" \
             "$ROOT/aar/classes.jar" "$ROOT/aar/bridge.jar"
           test -s "$ROOT/dex/classes.dex"
-          cp "$ROOT/dex/classes.dex" "$PACK/ort/classes.dex"
+          jar cf "$PACK/ort/onnxruntime.jar" -C "$ROOT/dex" classes.dex
 
       - name: Include licenses and generate verified manifest
         shell: bash
