@@ -13,6 +13,7 @@ class AppPreferences(
 ) {
     private val themeKey = stringPreferencesKey("theme")
     private val stationCatalogKey = stringPreferencesKey("me_radio_station_catalog")
+    private val newsSpeechVoiceKey = stringPreferencesKey("me_radio_news_speech_voice")
 
     suspend fun getTheme() = dataStore.data.map { preferences ->
         preferences[themeKey] ?: Theme.LIGHT_MODE.name
@@ -38,3 +39,15 @@ class AppPreferences(
         }
     }
 }
+
+    suspend fun getNewsSpeechVoice(): String = dataStore.data.map { preferences ->
+        preferences[newsSpeechVoiceKey] ?: "nf2"
+    }.first()
+
+    fun getNewsSpeechVoiceSync(): String = runBlocking {
+        getNewsSpeechVoice()
+    }
+
+    suspend fun changeNewsSpeechVoice(value: String) = dataStore.edit { preferences ->
+        preferences[newsSpeechVoiceKey] = if (value == "nm2") "nm2" else "nf2"
+    }
