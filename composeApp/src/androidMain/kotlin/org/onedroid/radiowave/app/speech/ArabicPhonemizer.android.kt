@@ -172,7 +172,7 @@ internal class ArabicPhonemizer(
         } else {
             for (prefix in proclitics) {
                 val vowel = prefix.marks.firstOrNull { it in SHORT.keys }
-                    ?: FATHA
+                    ?: if (prefix.letter == 'ب') KASRA else FATHA
                 output += PhonePart(CONS[prefix.letter] ?: "b", false)
                 output += PhonePart(SHORT[vowel] ?: "a", false)
             }
