@@ -232,6 +232,18 @@ actual class SpeechEngineManager actual constructor(context: Any) {
                 throw IllegalStateException("ملف أساسي مفقود من محرك الصوت")
             }
         }
+
+        // Android 14+ requires dynamically loaded code to be read-only.
+        val executableFiles = listOf(
+            File(stagingDirectory, "ort/onnxruntime.jar"),
+            File(stagingDirectory, "runtime/$abi/libonnxruntime.so"),
+            File(stagingDirectory, "runtime/$abi/libonnxruntime4j_jni.so")
+        )
+        executableFiles.forEach { file ->
+            if (!file.setReadOnly()) {
+                throw IllegalStateException("تعذر تأمين ملفات تشغيل محرك الصوت")
+            }
+        }
     }
 
     actual fun delete() {
