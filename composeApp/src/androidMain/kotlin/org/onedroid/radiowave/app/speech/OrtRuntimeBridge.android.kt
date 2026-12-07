@@ -66,7 +66,7 @@ internal class OrtRuntimeBridge(
             "runCattDecoder",
             LongArray::class.java,
             Array<Array<FloatArray>>::class.java,
-            Int::class.javaPrimitiveType
+            Int::class.javaPrimitiveType!!
         ).invoke(null, target as Any, encodedSource, sourceLength) as Array<Array<FloatArray>>
     }
 
