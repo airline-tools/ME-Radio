@@ -43,7 +43,6 @@ actual class NewsSpeechController actual constructor(context: Any) {
     private var activeUtteranceId: String? = null
     private var synthesisJob: Job? = null
     @Volatile private var activeAudioTrack: AudioTrack? = null
-    @Volatile private var runtimeBridge: OrtRuntimeBridge? = null
     private lateinit var engine: TextToSpeech
 
     init {
@@ -156,11 +155,7 @@ actual class NewsSpeechController actual constructor(context: Any) {
     }
 
     private suspend fun synthesizeWithTinyVoca(text: String): FloatArray = withContext(Dispatchers.Default) {
-        val bridge = synchronized(this@NewsSpeechController) {
-            runtimeBridge ?: OrtRuntimeBridge(appContext, engineManager).also {
-                runtimeBridge = it
-            }
-        }
+        val bridge = engineManager.runtimeBridge()
         bridge.initialize()
 
         val expandedText = ArabicNumberExpander.expand(text)
@@ -294,9 +289,7 @@ actual class NewsSpeechController actual constructor(context: Any) {
 
     fun releaseEngine() {
         stop()
-        synchronized(this) {
-            runtimeBridge?.close()
-        }
+        engineManager.releaseRuntimeSessions()
     }
 
     companion object {
