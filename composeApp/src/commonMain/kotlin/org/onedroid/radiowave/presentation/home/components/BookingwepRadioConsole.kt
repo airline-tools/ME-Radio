@@ -144,15 +144,6 @@ fun BookingwepRadioConsole(
                     Text("المباريات", modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
                         color = RadioGoldLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
-                Surface(
-                    modifier = Modifier.tvFocusOutline(RoundedCornerShape(7.dp)).clickable(onClick = onSettingsClick),
-                    shape = RoundedCornerShape(7.dp),
-                    color = RadioNavyLight,
-                    border = BorderStroke(1.dp, RadioGold.copy(alpha = .95f))
-                ) {
-                    Text("⚙ الإعدادات", modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
-                        color = RadioGoldLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
                 if (showScreenOffButton) {
                     Surface(
                         modifier = Modifier
