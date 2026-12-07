@@ -184,7 +184,7 @@ fun HomeScreen(
                     },
                     onNewsClick = { rootNavController.navigate(Route.NewsMatches("news")) },
                     onMatchesClick = { rootNavController.navigate(Route.NewsMatches("matches")) },
-                    onSettingsClick = { rootNavController.navigate(Route.Settings) }
+                    onSettingsClick = { }
                 )
             }
         },
