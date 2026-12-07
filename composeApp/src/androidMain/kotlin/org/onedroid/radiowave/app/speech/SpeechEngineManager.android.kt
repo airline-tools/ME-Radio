@@ -15,6 +15,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
+import org.koin.mp.KoinPlatform
 
 actual class SpeechEngineManager actual constructor(context: Any) {
     private val appContext = (context as Context).applicationContext
@@ -191,6 +192,9 @@ actual class SpeechEngineManager actual constructor(context: Any) {
     }
 
     actual fun delete() {
+        runCatching {
+            KoinPlatform.getKoin().get<NewsSpeechController>().releaseEngine()
+        }
         engineDirectory.deleteRecursively()
         stagingDirectory.deleteRecursively()
         downloadFile.delete()
