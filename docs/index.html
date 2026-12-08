@@ -53,7 +53,7 @@ h1{font-size:clamp(48px,6vw,78px);line-height:1.1;margin:0;color:var(--gold2);te
 .shots{border:3px solid var(--gold);border-radius:24px;padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;background:linear-gradient(140deg,#0e2948,#061326)}
 .shot{display:block;border-radius:16px;overflow:hidden;background:#081a31;transition:transform .2s,box-shadow .2s}
 .shot:hover{transform:translateY(-5px);box-shadow:0 12px 25px #0008}
-.shot-crop{aspect-ratio:0.82;background-image:url("images/me-radio.webp");background-repeat:no-repeat;background-size:410% auto;background-position-y:72%;min-height:280px}.shot-crop.left{background-position-x:9%}.shot-crop.center{background-position-x:50%}.shot-crop.right{background-position-x:92%}
+.shot img{display:block;width:100%;height:auto;object-fit:contain;background:#061326}
 .release{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;gap:15px;border:2px solid var(--gold);border-radius:25px;padding:20px;background:linear-gradient(110deg,#102746,#061326);text-align:center}
 .release-block{padding:8px;border-left:1px solid var(--line)}
 .release-block:last-child{border:0}
@@ -103,9 +103,9 @@ footer a{color:var(--gold)}
 <section class="section wrap" id="screens">
  <div class="section-title"><span>من داخل التطبيق</span><h2>لقطات من التطبيق</h2></div>
  <div class="shots">
-  <a class="shot" href="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/images/1.png" target="_blank" rel="noopener" aria-label="عرض لقطة التطبيق الأولى"><img src="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/images/1.png" alt="واجهة التطبيق"></a>
-  <a class="shot" href="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/images/2.png" target="_blank" rel="noopener" aria-label="عرض لقطة التطبيق الثانية"><img src="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/images/2.png" alt="قائمة المحطات"></a>
-  <a class="shot" href="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/images/3.png" target="_blank" rel="noopener" aria-label="عرض لقطة التطبيق الثالثة"><img src="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/images/3.png" alt="مشغل الراديو"></a>
+  <a class="shot" href="images/radio-player.webp" target="_blank" rel="noopener" aria-label="عرض شاشة مشغل الراديو"><img src="images/radio-player.webp" alt="مشغل الراديو في تطبيق ME Radio" loading="lazy"></a>
+  <a class="shot" href="images/radio-stations.webp" target="_blank" rel="noopener" aria-label="عرض شاشة المحطات"><img src="images/radio-stations.webp" alt="قائمة المحطات في تطبيق ME Radio" loading="lazy"></a>
+  <a class="shot" href="images/radio-favorites.webp" target="_blank" rel="noopener" aria-label="عرض شاشة المفضلة"><img src="images/radio-favorites.webp" alt="المحطات المفضلة في تطبيق ME Radio" loading="lazy"></a>
  </div>
 </section>
 <section class="section wrap" id="download">
