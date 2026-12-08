@@ -68,6 +68,9 @@
     .gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:17px;align-items:start}
     .shot{padding:9px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#152c49,#09172a);box-shadow:0 18px 40px #0003}
     .shot img{display:block;width:100%;height:auto;border-radius:12px}
+    .promo-shot{max-width:980px;margin:auto;padding:9px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,#152c49,#09172a);box-shadow:0 18px 40px #0005}
+    .promo-shot img{display:block;width:100%;height:auto;border-radius:14px}
+    .promo-caption{text-align:center;color:var(--gold2);font-size:13px;font-weight:800;padding:12px 6px 4px}
     .shot figcaption{text-align:center;color:#d9c18f;font-size:12px;font-weight:700;padding:10px 3px 3px}
     .download-panel{display:grid;grid-template-columns:1fr auto;align-items:center;gap:25px;padding:30px 34px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(110deg,rgba(18,40,66,.98),rgba(8,22,40,.98));box-shadow:0 20px 50px #0003}
     .download-panel h2{margin:0 0 5px;font-size:23px}
@@ -145,13 +148,11 @@
         <div class="section-head">
           <span class="section-kicker">من داخل التطبيق</span>
           <h2>شوف ME Radio بنفسك</h2>
-          <p>لقطات فعلية من واجهة التطبيق</p>
+          <p>التصميم التعريفي الكامل لتطبيق ME Radio</p>
         </div>
-        <div class="gallery">
-          <div class="shot" style="grid-column:1/-1;max-width:720px;margin:auto;text-align:center;padding:28px">
-            <img src="https://raw.githubusercontent.com/me-radio/ME-Radio/main/readme/icon.png" alt="أيقونة تطبيق ME Radio" style="width:112px;height:112px;object-fit:contain;margin:8px auto 18px">
-            <figcaption style="font-size:14px;line-height:2;color:#d9e0e9">نعمل على تجهيز لقطات شاشة حديثة من تطبيق ME Radio نفسه. سنعرض هنا الواجهة المصرية الفعلية بدلًا من الصور القديمة التي لا تمثل الإصدار الحالي.</figcaption>
-          </div>
+        <div class="promo-shot">
+          <img src="images/me-radio.webp" alt="التصميم التعريفي الكامل لتطبيق ME Radio">
+          <div class="promo-caption">ME Radio — راديو مصر بين إيديك</div>
         </div>
       </div>
     </section>
