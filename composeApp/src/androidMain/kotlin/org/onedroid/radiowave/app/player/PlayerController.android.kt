@@ -99,6 +99,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.Executor
@@ -141,9 +142,12 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
     private val coroutineScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val _metadataState = MutableStateFlow<MetadataState>(MetadataState.Detecting)
     private val _isPlaying = MutableStateFlow(false)
+    private val _currentPosition = MutableStateFlow(0L)
     private val metadataState = _metadataState.asStateFlow()
     private val isPlaying = _isPlaying.asStateFlow()
+    private val currentPosition = _currentPosition.asStateFlow()
     private var metadataTimeoutJob: Job? = null
+    private var positionUpdateJob: Job? = null
 
     private val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val vibratorManager =
@@ -425,6 +429,7 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
                     player = connected
                     connected.addListener(playerListener)
                     _isPlaying.value = connected.isPlaying
+                    _currentPosition.value = connected.currentPosition
 
                     val pending = pendingPlayback
                     if (pending != null) {
@@ -508,6 +513,19 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
         vibrateDevice()
     }
 
+    private fun startPositionTracking() {
+        positionUpdateJob?.cancel()
+        positionUpdateJob = coroutineScope.launch {
+            while (isActive) {
+                val connectedPlayer = player
+                if (connectedPlayer?.isPlaying == true) {
+                    _currentPosition.value = connectedPlayer.currentPosition
+                }
+                delay(50L)
+            }
+        }
+    }
+
     private val playerListener = object : Player.Listener {
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             metadataTimeoutJob?.cancel()
@@ -549,8 +567,15 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
                     startMetadataTimeout()
                 }
 
+                if (positionUpdateJob?.isActive != true) {
+                    startPositionTracking()
+                }
             }
         }
+    }
+
+    init {
+        startPositionTracking()
     }
 
     private fun startMetadataTimeout() {
@@ -640,6 +665,7 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
         val playbackState = remember { mutableIntStateOf(player?.playbackState ?: Player.STATE_IDLE) }
         val hasError = remember { mutableStateOf(false) }
         val currentVolumeState = remember { mutableIntStateOf(getCurrentVolume()) }
+        val position by currentPosition.collectAsState()
         val isPlayingState by isPlaying.collectAsState()
 
         LaunchedEffect(Unit) {
