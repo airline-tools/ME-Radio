@@ -182,8 +182,8 @@ class RemoteRadioDataSourceImpl(
 
     private companion object {
         const val ME_RADIO_CATALOG_URL =
-            "https://raw.githubusercontent.com/airline-tools/ME-Radio/main/composeApp/src/commonMain/composeResources/files/stations.json"
+            "https://raw.githubusercontent.com/me-radio/ME-Radio/main/composeApp/src/commonMain/composeResources/files/stations.json"
         const val MASPERO_STREAMS_URL =
-            "https://raw.githubusercontent.com/airline-tools/maspero-stream-finder/main/maspero-streams.json"
+            "https://raw.githubusercontent.com/me-radio/maspero-stream-finder/main/maspero-streams.json"
     }
 }
