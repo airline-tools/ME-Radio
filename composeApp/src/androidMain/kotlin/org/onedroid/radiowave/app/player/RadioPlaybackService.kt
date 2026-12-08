@@ -8,6 +8,8 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -33,6 +35,7 @@ internal object RadioPlaybackConfig {
     var referer: String? = null
 }
 
+@UnstableApi
 class RadioPlaybackService : MediaLibraryService() {
 
     private lateinit var player: ExoPlayer
@@ -139,6 +142,15 @@ class RadioPlaybackService : MediaLibraryService() {
                     true
                 )
                 setHandleAudioBecomingNoisy(true)
+                trackSelectionParameters = trackSelectionParameters.buildUpon()
+                    .setAudioOffloadPreferences(
+                        TrackSelectionParameters.AudioOffloadPreferences.Builder()
+                            .setAudioOffloadMode(
+                                TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
+                            )
+                            .build()
+                    )
+                    .build()
                 repeatMode = Player.REPEAT_MODE_ALL
                 addListener(playerListener)
             }
