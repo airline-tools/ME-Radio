@@ -3,8 +3,6 @@ package org.onedroid.radiowave.app.player
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
-import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -13,10 +11,6 @@ import androidx.media3.common.Player
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.source.MediaSourceEventListener.LoadEventInfo
-import androidx.media3.exoplayer.source.MediaSourceEventListener.MediaLoadData
-import java.io.IOException
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.LibraryResult
@@ -88,49 +82,6 @@ class RadioPlaybackService : MediaLibraryService() {
         )
     }
 
-    private fun diagnosticStation(): String =
-        player.currentMediaItem?.mediaMetadata?.title?.toString()?.takeIf { it.isNotBlank() } ?: "unknown"
-
-    private fun diagnosticHost(uri: android.net.Uri?): String =
-        uri?.host?.takeIf { it.isNotBlank() } ?: "unknown"
-
-    private val diagnosticListener = object : AnalyticsListener {
-        override fun onLoadStarted(
-            eventTime: AnalyticsListener.EventTime,
-            loadEventInfo: LoadEventInfo,
-            mediaLoadData: MediaLoadData
-        ) {
-            Log.d(
-                DIAG_TAG,
-                "load_start station=${diagnosticStation()} host=${diagnosticHost(loadEventInfo.dataSpec.uri)} type=${mediaLoadData.dataType}"
-            )
-        }
-
-        override fun onLoadCompleted(
-            eventTime: AnalyticsListener.EventTime,
-            loadEventInfo: AnalyticsListener.LoadEventInfo,
-            mediaLoadData: AnalyticsListener.MediaLoadData
-        ) {
-            Log.d(
-                DIAG_TAG,
-                "load_complete station=${diagnosticStation()} host=${diagnosticHost(loadEventInfo.dataSpec.uri)} duration_ms=${loadEventInfo.loadDurationMs} bytes=${loadEventInfo.bytesLoaded} type=${mediaLoadData.dataType}"
-            )
-        }
-
-        override fun onLoadError(
-            eventTime: AnalyticsListener.EventTime,
-            loadEventInfo: AnalyticsListener.LoadEventInfo,
-            mediaLoadData: AnalyticsListener.MediaLoadData,
-            error: IOException,
-            wasCanceled: Boolean
-        ) {
-            Log.w(
-                DIAG_TAG,
-                "load_error station=${diagnosticStation()} host=${diagnosticHost(loadEventInfo.dataSpec.uri)} duration_ms=${loadEventInfo.loadDurationMs} bytes=${loadEventInfo.bytesLoaded} canceled=$wasCanceled error=${error.javaClass.simpleName}: ${error.message}"
-            )
-        }
-    }
-
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             RadioPlaybackConfig.referer = mediaItem?.mediaMetadata?.extras
@@ -139,18 +90,9 @@ class RadioPlaybackService : MediaLibraryService() {
             retryCount = 0
             retryRunnable?.let(mainHandler::removeCallbacks)
             retryRunnable = null
-            Log.i(DIAG_TAG, "station_changed station=${mediaItem?.mediaMetadata?.title ?: "unknown"} host=${diagnosticHost(mediaItem?.localConfiguration?.uri)}")
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            val stateName = when (playbackState) {
-                Player.STATE_IDLE -> "IDLE"
-                Player.STATE_BUFFERING -> "BUFFERING"
-                Player.STATE_READY -> "READY"
-                Player.STATE_ENDED -> "ENDED"
-                else -> "UNKNOWN"
-            }
-            Log.i(DIAG_TAG, "playback_state station=${diagnosticStation()} state=$stateName elapsed_ms=${SystemClock.elapsedRealtime()}")
             if (playbackState == Player.STATE_READY) {
                 retryCount = 0
                 retryRunnable?.let(mainHandler::removeCallbacks)
@@ -159,16 +101,7 @@ class RadioPlaybackService : MediaLibraryService() {
         }
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-            Log.e(
-                DIAG_TAG,
-                "player_error station=${diagnosticStation()} code=${error.errorCode} name=${error.errorCodeName} cause=${error.cause?.javaClass?.simpleName}: ${error.cause?.message}",
-                error
-            )
             scheduleReconnect()
-        }
-
-        override fun onIsLoadingChanged(isLoading: Boolean) {
-            Log.d(DIAG_TAG, "loading_changed station=${diagnosticStation()} loading=$isLoading")
         }
     }
 
@@ -208,7 +141,6 @@ class RadioPlaybackService : MediaLibraryService() {
                 setHandleAudioBecomingNoisy(true)
                 repeatMode = Player.REPEAT_MODE_ALL
                 addListener(playerListener)
-                addAnalyticsListener(diagnosticListener)
             }
 
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback).build()
@@ -331,14 +263,12 @@ class RadioPlaybackService : MediaLibraryService() {
         if (::mediaLibrarySession.isInitialized) mediaLibrarySession.release()
         if (::player.isInitialized) {
             player.removeListener(playerListener)
-            player.removeAnalyticsListener(diagnosticListener)
             player.release()
         }
         super.onDestroy()
     }
 
     private companion object {
-        const val DIAG_TAG = "MERADIO_DIAG"
         val RETRY_DELAYS_MS = longArrayOf(2_000L, 4_000L, 8_000L, 15_000L, 30_000L)
     }
 }
