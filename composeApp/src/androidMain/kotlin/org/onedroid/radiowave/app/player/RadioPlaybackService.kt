@@ -14,6 +14,8 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.source.MediaSourceEventListener.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaSourceEventListener.MediaLoadData
 import java.io.IOException
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaLibraryService
@@ -95,8 +97,8 @@ class RadioPlaybackService : MediaLibraryService() {
     private val diagnosticListener = object : AnalyticsListener {
         override fun onLoadStarted(
             eventTime: AnalyticsListener.EventTime,
-            loadEventInfo: AnalyticsListener.LoadEventInfo,
-            mediaLoadData: AnalyticsListener.MediaLoadData
+            loadEventInfo: LoadEventInfo,
+            mediaLoadData: MediaLoadData
         ) {
             Log.d(
                 DIAG_TAG,
