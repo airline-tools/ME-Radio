@@ -10,6 +10,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaLibraryService
@@ -127,7 +128,19 @@ class RadioPlaybackService : MediaLibraryService() {
                 .createDataSource()
         }
 
+        // Radio is a live audio stream: start with a modest buffer, then
+        // keep a larger reserve to reduce interruptions on mobile networks.
+        val radioLoadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                10_000,
+                30_000,
+                750,
+                1_500
+            )
+            .build()
+
         player = ExoPlayer.Builder(this)
+            .setLoadControl(radioLoadControl)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .build()
             .apply {
