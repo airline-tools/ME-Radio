@@ -82,6 +82,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.MediaItem
@@ -642,10 +645,14 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
         val currentVolumeState = remember { mutableIntStateOf(getCurrentVolume()) }
         val isPlayingState by isPlaying.collectAsState()
 
-        LaunchedEffect(Unit) {
-            while (true) {
+        val isAppForeground = rememberAppIsForeground()
+
+        // Volume UI is only visible while the app is foregrounded.
+        // Stop polling while the screen/app is in the background.
+        LaunchedEffect(isAppForeground) {
+            while (isAppForeground) {
                 currentVolumeState.intValue = getCurrentVolume()
-                delay(1000) // reduced polling frequency
+                delay(1000)
             }
         }
 
@@ -724,9 +731,11 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
     @Composable
     fun LiveIndicator(extraSmall: Dp = 4.dp) {
         var visible by remember { mutableStateOf(true) }
+        val isAppForeground = rememberAppIsForeground()
 
-        LaunchedEffect(Unit) {
-            while (true) {
+        // Keep the LIVE blink animation stopped while the app is backgrounded.
+        LaunchedEffect(isAppForeground) {
+            while (isAppForeground) {
                 visible = !visible
                 delay(500)
             }
@@ -781,6 +790,26 @@ actual class PlayerController(private val context: Context) : PlayerRepository {
         // The MediaSessionService owns ExoPlayer and must continue playing after
         // the Compose ViewModel or screen is cleared.
     }
+}
+
+@Composable
+private fun rememberAppIsForeground(): Boolean {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycle = lifecycleOwner.lifecycle
+    var isForeground by remember {
+        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            isForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }
+        lifecycle.addObserver(observer)
+        isForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    return isForeground
 }
 
 sealed class MetadataState {
