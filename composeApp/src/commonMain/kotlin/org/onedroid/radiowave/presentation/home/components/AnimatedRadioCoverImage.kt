@@ -28,6 +28,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import radiowave.composeapp.generated.resources.Res
@@ -46,8 +49,27 @@ fun AnimatedRadioCoverImage(
     val rotation = remember {
         Animatable(currentRotation)
     }
-    LaunchedEffect(isPlaying) {
-        if (isPlaying) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycle = lifecycleOwner.lifecycle
+    var isAppForeground by remember {
+        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+
+    LaunchedEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            isAppForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }
+        lifecycle.addObserver(observer)
+        isAppForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        try {
+            kotlinx.coroutines.awaitCancellation()
+        } finally {
+            lifecycle.removeObserver(observer)
+        }
+    }
+
+    LaunchedEffect(isPlaying, isAppForeground) {
+        if (isPlaying && isAppForeground) {
             rotation.animateTo(
                 targetValue = currentRotation + 360f, animationSpec = infiniteRepeatable(
                     animation = tween(6000, easing = LinearEasing), repeatMode = RepeatMode.Restart
