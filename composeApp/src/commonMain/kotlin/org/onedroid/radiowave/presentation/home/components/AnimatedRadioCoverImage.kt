@@ -77,7 +77,7 @@ fun AnimatedRadioCoverImage(
             ) {
                 currentRotation = value
             }
-        } else {
+        } else if (!isPlaying && isAppForeground) {
             if (currentRotation > 0f) {
                 rotation.animateTo(
                     targetValue = currentRotation + 15, animationSpec = tween(
